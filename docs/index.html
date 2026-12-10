@@ -263,7 +263,7 @@ function init() {
       const evDoc = await getDoc(doc(db, 'events', eid));
       if (!evDoc.exists()) { gone = true; $app.replaceChildren(el('div', { class: 'card status' }, '找不到這場尾牙，請確認 QR Code 是否正確')); return; }
       const evName = evDoc.data().name || '';
-      if (evName) { document.title = evName; document.querySelector('.sub').textContent = evName + '｜掃碼報到，即時同步抽獎結果'; }
+      if (evName) { document.title = evName; document.querySelector('.sub').textContent = evName + '｜掃碼報到，即時同步抽獎結果'; if (me) render(); }
     } catch (e) { console.warn(e); }
     try {
       await ensureUid();
