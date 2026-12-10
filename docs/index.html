@@ -52,7 +52,7 @@ const $app = document.getElementById('app'), $net = document.getElementById('net
 const KEY = 'ld_me_' + eid;                          // 手機本機備份：沒網路也看得到自己的號碼
 let uid = null, me = null, gone = false;
 const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
-let settings = null, prizes = [], draws = [], stats = null, seenWins = null;
+let settings = null, prizes = [], draws = [], stats = null, seenWins = null, drawsReady = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const setMe = r => { me = r; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (_) {} };
 const showNet = () => { $net.style.display = navigator.onLine ? 'none' : 'block'; };
@@ -169,6 +169,7 @@ function renderMain() {
   }
   $app.replaceChildren(...kids);
 
+  if (!drawsReady) return; // 第一次載入的既有得獎紀錄不放彩帶，只有之後新增的才放
   const key = new Set(winners.filter(w => w.ticket === me.ticket).map(w => w.drawId));
   if (seenWins) for (const k of key) if (!seenWins.has(k)) { confetti(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (_) {} break; }
   seenWins = key;
@@ -195,7 +196,7 @@ function init() {
   // 獎項/得獎名單是公開資料，不用等登入就開始即時同步；Firestore 有離線快取，斷線時仍顯示上次看到的內容
   onSnapshot(ev('config', 'settings'), s => { settings = s.exists() ? s.data() : null; render(); }, console.error);
   onSnapshot(evc('prizes'), s => { prizes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
-  onSnapshot(query(evc('draws'), where('revealed', '==', true)), s => { draws = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, console.error);
+  onSnapshot(query(evc('draws'), where('revealed', '==', true)), s => { draws = s.docs.map(d => ({ id: d.id, ...d.data() })); drawsReady = true; render(); }, console.error);
   onSnapshot(ev('stats', 'total'), s => { stats = s.exists() ? s.data() : null; if (me) render(); }, () => {});
   render();
   (async () => {

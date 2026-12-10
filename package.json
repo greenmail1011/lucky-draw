@@ -1,9 +1,0 @@
-{
-  "name": "lucky-draw",
-  "version": "1.0.0",
-  "description": "尾牙線上摸彩系統：QR 報到、現場抽獎、手機即時同步",
-  "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "qrcode": "^1.5.4" }
-}
