@@ -98,6 +98,7 @@ import { doc, getDoc, setDoc, runTransaction, onSnapshot, query, where } from 'h
 const $app = document.getElementById('app'), $net = document.getElementById('net');
 const KEY = 'ld_me_' + eid;                          // 手機本機備份：沒網路也看得到自己的號碼
 let uid = null, me = null, gone = false;
+let role = null;   // 'guest' = 已選「我是來賓」；尚未選擇時先顯示身分選擇（必須在 init() 之前宣告）
 const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
 let settings = null, prizes = [], draws = [], seenWins = null, drawsReady = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -322,7 +323,6 @@ function renderMain() {
   seenWins = key;
 }
 
-let role = null;   // 'guest' = 已選「我是來賓」；尚未選擇時先顯示身分選擇
 function renderRole() {
   if (document.querySelector('.rolepick')) return;
   const big = 'width:100%;font-size:22px;padding:20px 12px;margin-top:14px';
