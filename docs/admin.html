@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>尾牙摸彩｜後台管理</title>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=20261211">
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:linear-gradient(90deg,rgba(255,255,255,.88),rgba(255,228,238,.88));border-bottom:1px solid var(--line);box-shadow:0 4px 24px rgba(255,111,165,.3);flex-wrap:wrap;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
 header h1{margin:0;font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;}
@@ -34,7 +34,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
 </head>
 <body>
 <header>
-  <h1>🎁 尾牙摸彩｜後台管理</h1>
+  <h1>尾牙摸彩｜後台管理</h1>
   <div class="who" id="who"></div>
 </header>
 <div id="root"></div>
@@ -62,7 +62,7 @@ else onAuthStateChanged(auth, async user => {
     if (!ok) { try { ok = (await getDoc(doc(db, 'admins', mail))).exists(); } catch (_) { ok = false; } }
   }
   if (ok && started) { location.reload(); return; }   // 被登出後重新登入：重載以重新訂閱資料
-  if (ok) { $who.textContent = user.email + (isOwner ? '（擁有者）' : '') + ' '; $who.append(el('button', { class: 'b gray', onclick: () => showTour() }, '❓ 教學'), ' ', el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
+  if (ok) { $who.textContent = user.email + (isOwner ? '（擁有者）' : '') + ' '; $who.append(el('button', { class: 'b gray', onclick: () => showTour() }, '教學'), ' ', el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
   else renderLogin(user);
 });
 
@@ -114,7 +114,7 @@ const TOURS = {
     { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。編號可以不填。' },
     { tab: '設定', find: () => findCard('報到 QR'), title: '② 讓大家掃碼報到', text: '把亮框裡的 QR Code 投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
     { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
-    { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 按「開抽」', text: '選獎項、填一次抽幾位，按亮框裡大大的「🎰 開抽」。' },
+    { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 按「抽獎」', text: '選獎項、填一次抽幾位，按亮框裡大大的「抽獎」。' },
     { tab: '設定', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
   ]
 };
@@ -228,13 +228,13 @@ async function startDraw() {
 function animate(pz, win, drawId, pool) {
   animating = true; $stage.style.display = 'flex';
   const roll = el('div', { class: 'roll' }, '…');
-  $stage.replaceChildren(el('div', { class: 't' }, `🎰 抽「${pLabel(pz)}」${win.length} 位`), roll);
+  $stage.replaceChildren(el('div', { class: 't' }, `抽「${pLabel(pz)}」${win.length} 位`), roll);
   const names = pool.map(t => t.name);
   const finish = async () => {
     roll.textContent = win[0].name;
     await new Promise(r => setTimeout(r, 700));
     const grid = el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket))));
-    $stage.replaceChildren(el('div', { class: 't' }, `🎉 「${pLabel(pz)}」得主 🎉`), grid);
+    $stage.replaceChildren(el('div', { class: 't' }, `「${pLabel(pz)}」得主 `), grid);
     try { await reveal(drawId); } catch (e) { console.error(e); }
     $stage.append(el('button', { class: 'b big', onclick: closeStage }, '關閉'));
   };
@@ -276,14 +276,14 @@ function viewDraw() {
   out.push(el('div', { class: 'card' },
     el('h2', null, '抽獎'),
     el('div', { class: 'row' }, '獎項', sel, '一次抽', Object.assign(bind('count', '1'), { type: 'number', min: 1, style: 'width:80px' }), '位',
-      el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '🎰 開抽')),
+      el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '抽獎')),
     el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`),
     el('div', { style: 'margin-top:10px' }, el('b', null, '最新報到'),
       tickets.length ? el('div', { class: 'chips' }, tickets.slice(-10).reverse().map((t, i) => el('span', { class: 'chip' }, `第 ${tickets.length - i} 位　${t.id}　${t.name}`)))
         : el('div', { class: 'muted' }, '還沒有人報到')),
     el('details', { style: 'margin-top:10px', open: !!ui.d1, ontoggle: e => { ui.d1 = e.target.open; } }, el('summary', { style: 'cursor:pointer;font-weight:700' }, '＋ 臨時加碼獎項'), prizeForm())));
   for (const d of draws.filter(d => !d.revealed)) out.push(el('div', { class: 'card pending' },
-    el('h2', null, `⏳ 尚未公布：${prizeName(d.prizeId)}`),
+    el('h2', null, `尚未公布：${prizeName(d.prizeId)}`),
     el('div', { class: 'chips' }, d.winners.map(w => el('span', { class: 'chip' }, label(w.name, w.ticket)))),
     el('div', { class: 'row' }, el('button', { class: 'b', onclick: () => reveal(d.id) }, '公布'), el('button', { class: 'b gray', onclick: () => cancelDraw(d.id) }, '取消這次抽獎'))));
   for (const pz of prizes) {
@@ -378,7 +378,7 @@ function viewPeople() {
     el('div', { class: 'row' }, el('input', { id: 'search', placeholder: '搜尋姓名或號碼', value: search, oninput: e => { search = e.target.value; render(); } }), el('button', { class: 'b gray', onclick: exportCsv }, '匯出 CSV')),
     el('table', null, el('tr', null, ['序', '號碼', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
       list.map(t => el('tr', null, el('td', null, seq.get(t.id)), el('td', null, t.id), el('td', null, t.name), el('td', null, phones[t.id] || ''),
-        el('td', null, won.has(t.id) ? el('span', { class: 'tag' }, '🎁 ' + won.get(t.id).join('、')) : '', t.excluded ? el('span', { class: 'tag ex' }, '已排除') : ''),
+        el('td', null, won.has(t.id) ? el('span', { class: 'tag' }, '' + won.get(t.id).join('、')) : '', t.excluded ? el('span', { class: 'tag ex' }, '已排除') : ''),
         el('td', null,
           el('button', { class: 'b gray', onclick: () => updateDoc(ev('tickets', t.id), { excluded: !t.excluded }) }, t.excluded ? '恢復資格' : '排除'), ' ',
           el('button', { class: 'b red', onclick: () => removeTicket(t) }, '移除')))))),
@@ -431,7 +431,7 @@ function renderCore() {
   const tabs = [['draw', '抽獎'], ['prizes', '獎項'], ['people', '名單'], ['settings', '設定']];
   const body = tab === 'draw' ? viewDraw() : tab === 'prizes' ? viewPrizes() : tab === 'people' ? viewPeople() : viewSettings();
   $root.replaceChildren(
-    el('nav', null, el('a', { href: 'admin.html', style: 'align-self:center;color:var(--gold);font-weight:700;text-decoration:none;margin-right:6px' }, '🎪 ' + (evName() || '…') + ' ▾'),
+    el('nav', null, el('a', { href: 'admin.html', style: 'align-self:center;color:var(--gold);font-weight:700;text-decoration:none;margin-right:6px' }, '' + (evName() || '…') + ' ▾'),
       tabs.map(([k, v]) => el('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; render(); } }, v))),
     el('main', null, body));
   if (aid) { const n = document.getElementById(aid); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } }

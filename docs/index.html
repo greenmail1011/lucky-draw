@@ -7,7 +7,7 @@
 <link rel="modulepreload" href="common.js"><link rel="modulepreload" href="firebase-config.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
 <link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://identitytoolkit.googleapis.com">
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=20261211">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px}
 h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;}
@@ -39,10 +39,10 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 </style>
 </head>
 <body>
-<div id="net">📶 網路不穩，已先顯示你保存的內容；連線恢復後會自動更新</div>
+<div id="net">網路不穩，已先顯示你保存的內容；連線恢復後會自動更新</div>
 <canvas id="fx"></canvas>
 <div class="wrap">
-  <h1>🎁 尾牙摸彩 🎁</h1>
+  <h1>尾牙摸彩 </h1>
   <div class="sub">掃碼報到，即時同步抽獎結果</div>
   <div id="app"><div class="small">載入中…</div></div>
 </div>
@@ -69,7 +69,7 @@ async function ensureUid() {
 }
 
 if (!configured) {
-  $app.replaceChildren(el('div', { class: 'card' }, '⚠ 尚未設定 Firebase：請主辦人先完成 docs/firebase-config.js'));
+  $app.replaceChildren(el('div', { class: 'card' }, '尚未設定 Firebase：請主辦人先完成 docs/firebase-config.js'));
 } else if (!eid) {
   $app.replaceChildren(el('div', { class: 'card status' }, '請掃描主辦單位提供的報到 QR Code 進入'));
 } else init();
@@ -151,16 +151,16 @@ function renderMain() {
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;' }, me.ticket)),
+    el('div', null, '', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
-  kids.push(el('div', { class: 'card shot' }, el('b', null, '📸 請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。`));
+  kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。`));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
-    kids.push(el('div', { class: 'drawing' }, `🎰 正在抽「${pLabel(pz)}」${pend.count} 位…`));
+    kids.push(el('div', { class: 'drawing' }, `正在抽「${pLabel(pz)}」${pend.count} 位…`));
   }
   kids.push(mine.length
-    ? el('div', { class: 'card status win' }, '🎉 恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
-    : el('div', { class: 'card status' }, '🍀 祝你好運，繼續等待抽獎！'));
+    ? el('div', { class: 'card status win' }, '恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
+    : el('div', { class: 'card status' }, '祝你好運，繼續等待抽獎！'));
   kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#c2255c;' }, '— 得獎名單（即時更新）—'));
   if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
   for (const pz of prizes) {

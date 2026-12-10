@@ -60,8 +60,8 @@ const roll3 = () => [0, 0.09, 0.18].forEach((t, i) => tone(440 + i * 90, t, 0.07
 window.__sfx = { tick, fanfare };
 function initSfx() {
   document.addEventListener('pointerdown', () => ac(), { passive: true });   // 手機/瀏覽器需先有一次點擊才能出聲
-  const btn = el('button', { title: '音效開關', style: 'position:fixed;right:12px;bottom:12px;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,214,102,.4);background:rgba(20,4,10,.8);color:#ffd666;font-size:20px;cursor:pointer;padding:0' }, muted ? '🔇' : '🔊');
-  btn.onclick = () => { muted = !muted; try { localStorage.setItem('ld_mute', muted ? '1' : '0'); } catch (_) {} btn.textContent = muted ? '🔇' : '🔊'; if (!muted) { ac(); tone(880, 0, 0.12, 'triangle', 0.1); } };
+  const btn = el('button', { title: '音效開關', style: 'position:fixed;right:12px;bottom:12px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid rgba(214,51,108,.55);background:#fff;color:#c2255c;font-size:13px;font-weight:700;cursor:pointer;padding:0;box-shadow:0 2px 10px rgba(255,111,165,.3)' }, muted ? '靜音' : '音效');
+  btn.onclick = () => { muted = !muted; try { localStorage.setItem('ld_mute', muted ? '1' : '0'); } catch (_) {} btn.textContent = muted ? '靜音' : '音效'; if (!muted) { ac(); tone(880, 0, 0.12, 'triangle', 0.1); } };
   document.body.append(btn);
 
   // 後台：滾動的「答」聲由 admin.html 的 animate() 逐次呼叫 window.__sfx.tick；出現得獎者 → 號角
