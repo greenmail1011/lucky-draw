@@ -129,7 +129,7 @@ function renderRegister(msg) {
       const f = await findMine(name, phone3);
       if (!f) return (err.textContent = '找不到這組姓名與末三碼。請確認輸入是否和報到時一樣；如果還沒報到，請直接按「報到」');
       setMe(f); render();
-    } catch (e) { console.error(e); err.textContent = '網路不穩，請稍後再按一次'; }
+    } catch (e) { console.error(e); err.textContent = e && e.code === 'permission-denied' ? '查詢功能暫時無法使用，請洽工作人員協助找回號碼' : '網路不穩，請稍後再按一次'; }
   }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ph.focus(); });
   ph.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
@@ -220,7 +220,7 @@ function renderMain() {
   const pend = settings && settings.pending;
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
-  kids.push(ticketEl(me), el('div', { class: 'tk-count' }, stats && stats.n != null ? `目前已報到 ${stats.n} 人` : ''));
+  kids.push(ticketEl(me));
   kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。如果弄丟了，回到報到頁輸入姓名與手機末三碼，按「忘記序號」就能找回。`));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
