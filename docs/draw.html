@@ -111,7 +111,7 @@ function render() {
     el('div', { class: 'sub', style: 'font-size:18px' }, `報到 ${tickets.length} 人，目前可抽 ${pool} 人`),
     prev.length ? el('div', { class: 'prev' }, prev.map(d => el('div', { class: 'chips', style: 'justify-content:center' },
       d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
-        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : null);
+        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : '');
   renderBar(pz, left);
 }
 
@@ -126,7 +126,7 @@ function renderQuick(pz) {
     el('div', { class: 'sub', style: 'font-size:18px' }, `報到 ${tickets.length} 人，目前可抽 ${pool} 人`),
     prev.length ? el('div', { class: 'prev' }, prev.map(d => el('div', { class: 'chips', style: 'justify-content:center' },
       d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
-        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : null);
+        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : '');
   renderBar(pz, 1);
 }
 
