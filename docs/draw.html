@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾牙摸彩｜抽獎</title>
+<link rel="stylesheet" href="theme.css?v=20261211b">
+<style>
+html,body{height:100%}
+body{overflow:hidden}
+#top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:13px;color:var(--soft);z-index:5}
+#top a{color:var(--soft);text-decoration:none;opacity:.75}
+#top a:hover{opacity:1;text-decoration:underline}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:70px 24px 170px;text-align:center;overflow:auto}
+#stage .evn{font-size:22px;letter-spacing:6px;color:var(--soft);margin-bottom:10px}
+#stage .pz{font-size:clamp(44px,8vw,96px);font-weight:900;color:var(--gold);line-height:1.15;letter-spacing:4px;text-shadow:0 4px 24px rgba(240,162,10,.45)}
+#stage .sub{font-size:clamp(18px,2.4vw,28px);color:var(--soft);margin-top:14px}
+#stage .t{font-size:clamp(24px,3.4vw,40px);color:var(--gold);margin-bottom:22px;letter-spacing:3px}
+#stage .roll{font-size:clamp(56px,10vw,128px);font-weight:900;min-height:1.3em;color:var(--ink)}
+#stage .grid{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:1200px}
+#stage .w{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;font-size:clamp(28px,4vw,52px);font-weight:900;border-radius:20px;padding:14px 30px;box-shadow:0 0 34px rgba(240,162,10,.7);animation:pop .5s both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+#stage .done{margin-top:34px}
+#stage .prev{margin-top:26px;max-width:1000px}
+#stage .prev .chip{font-size:18px}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;background:linear-gradient(0deg,rgba(255,246,214,.98),rgba(255,246,214,.85));border-top:1px solid var(--line);z-index:6}
+#bar select,#bar input{font-size:20px}
+#bar .lab{font-size:18px;color:var(--soft)}
+#bar .go{font-size:30px;padding:16px 56px;letter-spacing:6px}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px}
+#login .card{max-width:520px;width:100%;text-align:center}
+</style>
+</head>
+<body>
+<div id="top"><span id="evn"></span><span><a id="back" href="admin.html">回後台</a></span></div>
+<div id="stage"></div>
+<div id="bar" style="display:none"></div>
+<div id="login" style="display:none"></div>
+<script type="module">
+import { db, auth, configured, eid, ev, evc, ADMIN_EMAIL, el, label } from './common.js';
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { doc, getDoc, updateDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const $stage = document.getElementById('stage'), $bar = document.getElementById('bar'), $login = document.getElementById('login');
+let started = false, animating = false, evName = '', settings = {}, prizes = [], tickets = [], draws = [], sel = '', count = '1', showGrid = null;
+const busy = new Set();
+async function once(key, fn) { if (busy.has(key)) return; busy.add(key); try { return await fn(); } finally { busy.delete(key); } }
+document.getElementById('back').href = 'admin.html' + (eid ? '?e=' + eid : '');
+
+const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
+const wonCount = id => draws.filter(d => d.prizeId === id).flatMap(d => d.winners).filter(w => !w.voided).length;
+const usedTickets = () => new Set(draws.flatMap(d => d.winners.map(w => w.ticket)));
+function eligible() { const u = settings.allowRepeat ? new Set() : usedTickets(); return tickets.filter(t => !t.excluded && !u.has(t.id)); }
+function randInt(n) { const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+function pick(arr, n) { const a = arr.slice(); for (let i = 0; i < n; i++) { const j = i + randInt(a.length - i);[a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
+
+if (!configured) $stage.replaceChildren(el('div', { class: 'card' }, '尚未設定 firebase-config.js'));
+else if (!eid) renderLogin(null, '請從後台的「開啟抽獎畫面」進入');
+else onAuthStateChanged(auth, async user => {
+  let ok = false;
+  if (user && !user.isAnonymous && user.emailVerified && user.email) {
+    const mail = user.email.toLowerCase();
+    ok = mail === ADMIN_EMAIL.toLowerCase();
+    if (!ok) { try { ok = (await getDoc(doc(db, 'admins', mail))).exists(); } catch (_) { ok = false; } }
+  }
+  if (ok && started) { location.reload(); return; }
+  if (ok) start(); else renderLogin(user);
+});
+
+function renderLogin(user, msg) {
+  $bar.style.display = 'none'; $stage.replaceChildren();
+  $login.style.display = 'flex';
+  const bad = user && !user.isAnonymous;
+  $login.replaceChildren(el('div', { class: 'card' },
+    el('h2', { style: 'justify-content:center' }, '抽獎畫面登入'),
+    msg ? el('div', { style: 'margin:10px 0' }, msg) : el('div', { style: 'margin:10px 0' }, '請用管理者的 Google 帳號登入'),
+    eid ? el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入') : el('a', { href: 'admin.html' }, '回後台'),
+    bad ? el('div', { style: 'color:#b8651b;margin-top:14px;line-height:1.6' }, `這個信箱（${user.email}）還不是管理者。`, el('br'),
+      el('button', { class: 'b gray', style: 'margin-top:8px', onclick: () => signOut(auth) }, '換一個帳號登入')) : null));
+}
+
+async function start() {
+  if (started) return; started = true;
+  $login.style.display = 'none';
+  const e = await getDoc(doc(db, 'events', eid));
+  if (!e.exists()) return renderLogin(null, '找不到這個場次，請從後台進入');
+  evName = e.data().name || ''; document.title = (evName ? evName + '｜' : '') + '抽獎'; document.getElementById('evn').textContent = evName;
+  onSnapshot(ev('config', 'settings'), d => { settings = d.data() || {}; render(); }, console.error);
+  onSnapshot(evc('prizes'), q => { prizes = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
+  onSnapshot(evc('tickets'), q => { tickets = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
+  onSnapshot(evc('draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
+}
+
+function curPrize() { return prizes.find(p => p.id === sel) || prizes[0]; }
+
+function render() {
+  if (!started || animating) return;
+  const pz = curPrize();
+  if (!pz) {
+    $bar.style.display = 'none';
+    $stage.replaceChildren(el('div', { class: 'pz' }, '尚未設定獎項'), el('div', { class: 'sub' }, '請先回後台新增獎項'), el('div', { class: 'done' }, el('a', { href: 'admin.html?e=' + eid }, el('button', { class: 'b big' }, '回後台'))));
+    return;
+  }
+  sel = pz.id;
+  if (showGrid) return renderGrid();
+  const won = wonCount(pz.id), left = pz.quota - won, pool = eligible().length;
+  const prev = draws.filter(d => d.revealed && d.prizeId === pz.id);
+  $stage.replaceChildren(
+    el('div', { class: 'evn' }, evName),
+    el('div', { class: 'pz' }, pLabel(pz)),
+    el('div', { class: 'sub' }, left > 0 ? `名額 ${pz.quota} 位，已抽 ${won} 位，還有 ${left} 位` : `名額 ${pz.quota} 位，已抽完`),
+    el('div', { class: 'sub', style: 'font-size:18px' }, `報到 ${tickets.length} 人，目前可抽 ${pool} 人`),
+    prev.length ? el('div', { class: 'prev' }, prev.map(d => el('div', { class: 'chips', style: 'justify-content:center' },
+      d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
+        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : null);
+  renderBar(pz, left);
+}
+
+function renderBar(pz, left) {
+  $bar.style.display = 'flex';
+  const s = el('select', { onchange: e => { sel = e.target.value; showGrid = null; render(); } },
+    prizes.map(p => el('option', { value: p.id, selected: p.id === pz.id }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)));
+  const n = el('input', { type: 'number', min: 1, value: count, style: 'width:90px', oninput: e => { count = e.target.value; } });
+  $bar.replaceChildren(el('span', { class: 'lab' }, '獎項'), s, el('span', { class: 'lab' }, '一次抽'), n, el('span', { class: 'lab' }, '位'),
+    el('button', { class: 'b go', disabled: left <= 0, onclick: () => once('draw', startDraw) }, '抽獎'));
+}
+
+async function startDraw() {
+  if (animating) return;
+  const pz = curPrize(); if (!pz) return;
+  const left = pz.quota - wonCount(pz.id);
+  if (left <= 0) return alert('這個獎項名額已滿（若有人不在場，請先按該得獎者旁的「不在場/放棄」）');
+  const pool = eligible();
+  if (!pool.length) return alert('沒有符合資格的人可抽了');
+  let n = Math.max(1, parseInt(count || '1', 10) || 1);
+  n = Math.min(n, left, pool.length);
+  const win = pick(pool, n).map(t => ({ ticket: t.id, name: t.name, voided: false }));
+  const ref = doc(evc('draws'));
+  const b = writeBatch(db);
+  b.set(ref, { prizeId: pz.id, ts: Date.now(), revealed: false, winners: win });
+  b.set(ev('config', 'settings'), { pending: { prizeId: pz.id, count: n } }, { merge: true });
+  await b.commit();
+  animate(pz, win, ref.id, pool);
+}
+
+function animate(pz, win, drawId, pool) {
+  animating = true; showGrid = null; $bar.style.display = 'none';
+  const roll = el('div', { class: 'roll' }, '…');
+  $stage.replaceChildren(el('div', { class: 't' }, `抽「${pLabel(pz)}」${win.length} 位`), roll);
+  const names = pool.map(t => t.name);
+  const finish = async () => {
+    roll.textContent = win[0].name;
+    await new Promise(r => setTimeout(r, 700));
+    try { await reveal(drawId); } catch (e) { console.error(e); }
+    showGrid = { pz, win }; animating = false; renderGrid();
+  };
+  // 轉盤感：名字由快到慢跳動（約 40ms → 500ms），每跳一次配一聲「答」，最後停在得主
+  let i = 0, elapsed = 0; const total = 5500;
+  (function step() {
+    roll.textContent = names[randInt(names.length)];
+    if (window.__sfx) window.__sfx.tick(i);
+    i++;
+    if (elapsed >= total) return finish();
+    const delay = 40 + Math.pow(elapsed / total, 3) * 460;
+    elapsed += delay;
+    setTimeout(step, delay);
+  })();
+}
+function renderGrid() {
+  const { pz, win } = showGrid;
+  $stage.replaceChildren(el('div', { class: 't' }, `「${pLabel(pz)}」得主`),
+    el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket)))),
+    el('div', { class: 'done' }, el('button', { class: 'b big', onclick: () => { showGrid = null; render(); } }, '繼續')));
+  $bar.style.display = 'none';
+}
+async function reveal(id) {
+  const b = writeBatch(db);
+  b.update(ev('draws', id), { revealed: true });
+  b.set(ev('config', 'settings'), { pending: null }, { merge: true });
+  await b.commit();
+}
+async function voidWinner(d, i) {
+  const w = d.winners.map((x, k) => k === i ? { ...x, voided: !x.voided } : x);
+  await updateDoc(ev('draws', d.id), { winners: w });
+}
+</script>
+</body>
+</html>

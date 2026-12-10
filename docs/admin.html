@@ -15,13 +15,6 @@ nav button:hover{border-color:var(--gold)}
 nav button.on{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;font-weight:700;border-color:transparent;box-shadow:0 0 18px rgba(240,162,10,.55)}
 main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
 .pending{border:2px dashed var(--gold2);box-shadow:0 0 22px rgba(240,162,10,.25)}
-#stage{position:fixed;inset:0;background:radial-gradient(800px 500px at 50% 40%,#ffe9a8,#fff8dc 75%);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-#stage .t{font-size:30px;color:var(--gold);margin-bottom:18px;}
-#stage .roll{font-size:64px;font-weight:800;min-height:90px;}
-#stage .grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:1100px}
-#stage .w{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;font-size:34px;font-weight:800;border-radius:16px;padding:12px 26px;box-shadow:0 0 28px rgba(240,162,10,.7);animation:pop .5s both}
-@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-#stage button{margin-top:26px}
 #tour{position:fixed;inset:0;z-index:30;display:none;pointer-events:none}
 #tour .spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(60,36,10,.6),0 0 0 3px #f0a20a,0 0 28px 6px rgba(240,162,10,.85);animation:glow 1.3s ease-in-out infinite;transition:all .25s}
 @keyframes glow{50%{box-shadow:0 0 0 9999px rgba(60,36,10,.6),0 0 0 3px #fff0c2,0 0 44px 12px rgba(240,162,10,1)}}
@@ -38,7 +31,6 @@ main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
   <div class="who" id="who"></div>
 </header>
 <div id="root"></div>
-<div id="stage"></div>
 <div id="tour"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
@@ -46,7 +38,7 @@ import { db, auth, configured, eid, ev, evc, ADMIN_EMAIL, normTicket, normName, 
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const $root = document.getElementById('root'), $who = document.getElementById('who'), $stage = document.getElementById('stage');
+const $root = document.getElementById('root'), $who = document.getElementById('who');
 let events = [], badEvent = false, userEmail = '';
 let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], stats = null, admins = [], isOwner = false;
 let tab = 'draw', tabAuto = true, started = false, animating = false, search = '';
@@ -117,7 +109,7 @@ const TOURS = {
     { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。編號可以不填。' },
     { tab: '設定', find: () => findCard('報到 QR'), title: '② 讓大家掃碼報到', text: '把亮框裡的 QR Code 投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
     { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
-    { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 按「抽獎」', text: '選獎項、填一次抽幾位，按亮框裡大大的「抽獎」。' },
+    { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 開啟抽獎畫面', text: '按亮框裡的「開啟抽獎畫面」，會開一個乾淨的全螢幕頁面，在那裡選獎項、按「抽獎」。' },
     { tab: '設定', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
   ]
 };
@@ -213,52 +205,6 @@ const prizeForm = () => el('div', { class: 'row' },
   Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：iPad', style: 'min-width:170px' }),
   Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:80px' }), '名',
   el('button', { class: 'b', onclick: addPrize }, '新增'));
-function startDraw(...a) { return once('draw', () => startDrawImpl(...a)); }
-async function startDrawImpl() {
-  if (animating) return;
-  const pid = ui.prize || (prizes[0] && prizes[0].id); const pz = prizes.find(p => p.id === pid);
-  if (!pz) return alert('請先到「獎項」新增獎項');
-  const left = pz.quota - wonCount(pz.id);
-  if (left <= 0) return alert('這個獎項名額已滿（若有人不在場，請先按該得獎者旁的「不在場」）');
-  const pool = eligible();
-  if (!pool.length) return alert('沒有符合資格的人可抽了');
-  let n = Math.max(1, parseInt(ui.count || '1', 10) || 1);
-  n = Math.min(n, left, pool.length);
-  const win = pick(pool, n).map(t => ({ ticket: t.id, name: t.name, voided: false }));
-  const ref = doc(evc('draws'));
-  const b = writeBatch(db);
-  b.set(ref, { prizeId: pz.id, ts: Date.now(), revealed: false, winners: win });
-  b.set(ev('config', 'settings'), { pending: { prizeId: pz.id, count: n } }, { merge: true });
-  await b.commit();
-  animate(pz, win, ref.id, pool);
-}
-
-function animate(pz, win, drawId, pool) {
-  animating = true; $stage.style.display = 'flex';
-  const roll = el('div', { class: 'roll' }, '…');
-  $stage.replaceChildren(el('div', { class: 't' }, `抽「${pLabel(pz)}」${win.length} 位`), roll);
-  const names = pool.map(t => t.name);
-  const finish = async () => {
-    roll.textContent = win[0].name;
-    await new Promise(r => setTimeout(r, 700));
-    const grid = el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket))));
-    $stage.replaceChildren(el('div', { class: 't' }, `「${pLabel(pz)}」得主 `), grid);
-    try { await reveal(drawId); } catch (e) { console.error(e); }
-    $stage.append(el('button', { class: 'b big', onclick: closeStage }, '關閉'));
-  };
-  // 轉盤感：名字由快到慢跳動（約 40ms → 500ms），每跳一次配一聲「答」，最後停在得主
-  let i = 0, elapsed = 0; const total = 5500;
-  (function step() {
-    roll.textContent = names[randInt(names.length)];
-    if (window.__sfx) window.__sfx.tick(i);
-    i++;
-    if (elapsed >= total) return finish();
-    const delay = 40 + Math.pow(elapsed / total, 3) * 460;
-    elapsed += delay;
-    setTimeout(step, delay);
-  })();
-}
-function closeStage() { animating = false; $stage.style.display = 'none'; $stage.replaceChildren(); render(); }
 async function reveal(id) {
   const b = writeBatch(db);
   b.update(ev('draws', id), { revealed: true });
@@ -280,14 +226,11 @@ function viewDraw() {
   if (!prizes.length) return [el('div', { class: 'card' }, el('h2', null, '抽獎'),
     el('div', { class: 'muted', style: 'margin-bottom:10px' }, '抽獎前請先新增獎項（例如：頭獎、二獎），設好之後再回來抽獎。'),
     el('div', { class: 'row' }, el('button', { class: 'b big', onclick: () => { tab = 'prizes'; render(); } }, '先去新增獎項')))];
-  const pid = ui.prize || (prizes[0] && prizes[0].id);
-  const sel = el('select', { id: 'prize', onchange: e => { ui.prize = e.target.value; render(); } },
-    prizes.map(p => el('option', { value: p.id, selected: p.id === pid }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)));
   const out = [];
   out.push(el('div', { class: 'card' },
     el('h2', null, '抽獎'),
-    el('div', { class: 'row' }, '獎項', sel, '一次抽', Object.assign(bind('count', '1'), { type: 'number', min: 1, style: 'width:80px' }), '位',
-      el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '抽獎')),
+    el('div', { class: 'row' }, el('button', { class: 'b big', onclick: () => window.open('draw.html?e=' + eid, '_blank') }, '開啟抽獎畫面')),
+    el('div', { class: 'muted' }, '抽獎在另一個全螢幕頁面進行（適合投影到大螢幕）；選獎項、人數、按「抽獎」都在那個頁面。抽完的結果會顯示在下方。'),
     el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`),
     el('div', { style: 'margin-top:10px' }, el('b', null, '最新報到'),
       tickets.length ? el('div', { class: 'chips' }, tickets.slice(-10).reverse().map((t, i) => el('span', { class: 'chip' }, `第 ${tickets.length - i} 位　${t.id}　${t.name}`)))
