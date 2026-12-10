@@ -49,7 +49,8 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, coll
 const $root = document.getElementById('root'), $who = document.getElementById('who'), $stage = document.getElementById('stage');
 let events = [], badEvent = false, userEmail = '';
 let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], stats = null, admins = [], isOwner = false;
-let tab = 'draw', started = false, animating = false, search = '';
+let tab = 'draw', tabAuto = true, started = false, animating = false, search = '';
+const nextStep = (label, to) => el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'b big', onclick: () => { tab = to; render(); window.scrollTo(0, 0); } }, label));
 const busy = new Set(); // 防連點：同一個動作進行中，再按一次不重複執行（連點抽獎會超抽、連點新增會重複建立）
 async function once(key, fn) { if (busy.has(key)) return; busy.add(key); try { return await fn(); } finally { busy.delete(key); } }
 const ui = {};   // 輸入框暫存，重繪時還原
@@ -94,7 +95,7 @@ async function start() {
   const s = await getDoc(sref);
   if (!s.exists()) await setDoc(sref, { open: true, allowRepeat: false, requireValid: false, pending: null });
   onSnapshot(sref, d => { settings = d.data() || {}; render(); }, console.error);
-  onSnapshot(evc('prizes'), q => { prizes = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
+  onSnapshot(evc('prizes'), q => { prizes = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); if (tabAuto) { tabAuto = false; tab = prizes.length ? 'draw' : 'prizes'; } render(); }, console.error);
   onSnapshot(evc('tickets'), q => { tickets = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); syncStats(); render(); }, console.error);
   onSnapshot(evc('tickets_private'), q => { phones = {}; q.docs.forEach(d => phones[d.id] = d.data().phone3); render(); }, console.error);
   onSnapshot(evc('draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
@@ -276,6 +277,9 @@ async function voidWinner(d, i) {
 }
 
 function viewDraw() {
+  if (!prizes.length) return [el('div', { class: 'card' }, el('h2', null, '抽獎'),
+    el('div', { class: 'muted', style: 'margin-bottom:10px' }, '抽獎前請先新增獎項（例如：頭獎、二獎），設好之後再回來抽獎。'),
+    el('div', { class: 'row' }, el('button', { class: 'b big', onclick: () => { tab = 'prizes'; render(); } }, '先去新增獎項')))];
   const pid = ui.prize || (prizes[0] && prizes[0].id);
   const sel = el('select', { id: 'prize', onchange: e => { ui.prize = e.target.value; render(); } },
     prizes.map(p => el('option', { value: p.id, selected: p.id === pid }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)));
@@ -324,7 +328,7 @@ function viewPrizes() {
         el('td', null,
           el('button', { class: 'b gray', disabled: i === 0, onclick: () => swap(i, i - 1) }, '↑'), ' ',
           el('button', { class: 'b gray', disabled: i === prizes.length - 1, onclick: () => swap(i, i + 1) }, '↓'), ' ',
-          el('button', { class: 'b red', onclick: () => { if (confirm('刪除「' + pLabel(p) + '」？')) deleteDoc(ev('prizes', p.id)); } }, '刪除'))))) : el('div', { class: 'muted' }, '尚無獎項'))];
+          el('button', { class: 'b red', onclick: () => { if (confirm('刪除「' + pLabel(p) + '」？')) deleteDoc(ev('prizes', p.id)); } }, '刪除'))))) : el('div', { class: 'muted' }, '尚無獎項')), nextStep('下一步：確認名單', 'people')];
 }
 async function swap(i, j) { const a = prizes[i], b = prizes[j], w = writeBatch(db); w.update(ev('prizes', a.id), { order: b.order }); w.update(ev('prizes', b.id), { order: a.order }); await w.commit(); }
 
@@ -403,7 +407,7 @@ function viewPeople() {
   el('div', { class: 'card' }, el('h2', null, '新增人員（補登／加人）'),
     el('div', { class: 'muted' }, '一行一位，系統自動發號。沒手機的長輩也可以在這裡幫他登記。'),
     Object.assign(el('textarea', { id: 'mnames', placeholder: '王小明\n李大華\n張三', value: ui.mnames || '', oninput: e => { ui.mnames = e.target.value; } })),
-    el('div', { class: 'row' }, el('button', { class: 'b', onclick: addPeople }, '新增')))];
+    el('div', { class: 'row' }, el('button', { class: 'b', onclick: addPeople }, '新增'))), nextStep('下一步：去抽獎', 'draw')];
 }
 
 // ---------- 設定 ----------
@@ -446,7 +450,7 @@ function renderCore() {
   if (!started || animating) return;
   const act = document.activeElement, aid = act && act.id, pos = act && act.selectionStart;
   if (!eid || badEvent) { $root.replaceChildren(el('main', null, viewEvents())); return; }
-  const tabs = [['draw', '抽獎'], ['prizes', '獎項'], ['people', '名單'], ['settings', '設定']];
+  const tabs = [['prizes', '① 獎項'], ['people', '② 名單'], ['draw', '③ 抽獎'], ['settings', '設定']]; // 依使用順序：先設獎項、再看名單、最後抽獎
   const body = tab === 'draw' ? viewDraw() : tab === 'prizes' ? viewPrizes() : tab === 'people' ? viewPeople() : viewSettings();
   $root.replaceChildren(
     el('nav', null, el('a', { href: 'admin.html', style: 'align-self:center;color:var(--gold);font-weight:700;text-decoration:none;margin-right:6px' }, '' + (evName() || '…') + ' ▾'),
