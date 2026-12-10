@@ -1,41 +1,41 @@
 /* 尾牙摸彩：粉紅小清新（淺粉底 + 玫瑰粉主色 + 白色玻璃卡片）。手機頁與後台共用 */
-:root{--red:#ff6fa5;--deep:#ffe3ee;--gold:#c2255c;--gold2:#ff8fb8;--ink:#3a1626;--soft:#6e3a52;--line:rgba(214,51,108,.4);--glass:rgba(255,255,255,.92)}
+:root{--red:#f0a20a;--deep:#fff0c2;--gold:#8a5200;--gold2:#f5c04a;--ink:#3b2412;--soft:#7a5a3a;--line:rgba(138,82,0,.4);--glass:rgba(255,255,255,.92)}
 *{box-sizing:border-box}
 html{color-scheme:light}
 body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);min-height:100vh;
   background:
-    radial-gradient(900px 520px at 12% -12%,rgba(255,170,205,.55),transparent 62%),
-    radial-gradient(700px 480px at 100% 0,rgba(200,180,255,.35),transparent 55%),
-    #fff5f9;
+    radial-gradient(900px 520px at 12% -12%,rgba(255,205,90,.6),transparent 62%),
+    radial-gradient(700px 480px at 100% 0,rgba(255,232,160,.55),transparent 55%),
+    #fff6d6;
   background-attachment:fixed}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 28px rgba(255,111,165,.16)}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 28px rgba(240,162,10,.16)}
 .card h2{margin:0 0 12px;font-size:18px;color:var(--gold);display:flex;align-items:center;gap:8px}
-.card h2::before{content:"";width:4px;height:18px;border-radius:2px;background:linear-gradient(#e8508a,#9c1c4f)}
+.card h2::before{content:"";width:4px;height:18px;border-radius:2px;background:linear-gradient(#f0a20a,#8a5200)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
-input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(214,51,108,.55);background:#fff;color:var(--ink);outline:none;transition:box-shadow .15s,border-color .15s}
-input::placeholder,textarea::placeholder{color:rgba(90,40,64,.55)}
-input:focus,select:focus,textarea:focus{border-color:#ff6fa5;box-shadow:0 0 0 3px rgba(255,111,165,.2)}
+input,select,textarea{font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid rgba(138,82,0,.55);background:#fff;color:var(--ink);outline:none;transition:box-shadow .15s,border-color .15s}
+input::placeholder,textarea::placeholder{color:rgba(122,90,58,.55)}
+input:focus,select:focus,textarea:focus{border-color:#f0a20a;box-shadow:0 0 0 3px rgba(240,162,10,.2)}
 select option{background:#fff;color:var(--ink)}
-input[type=checkbox]{accent-color:#ff6fa5;width:18px;height:18px;vertical-align:-3px}
+input[type=checkbox]{accent-color:#f0a20a;width:18px;height:18px;vertical-align:-3px}
 textarea{width:100%;min-height:90px}
-button.b{font-size:16px;font-weight:700;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(255,111,165,.4);transition:transform .08s,box-shadow .15s}
-button.b:hover{box-shadow:0 6px 20px rgba(255,111,165,.6)}
+button.b{font-size:16px;font-weight:700;padding:9px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;cursor:pointer;box-shadow:0 4px 14px rgba(240,162,10,.4);transition:transform .08s,box-shadow .15s}
+button.b:hover{box-shadow:0 6px 20px rgba(240,162,10,.6)}
 button.b:active{transform:translateY(1px) scale(.98)}
 button.b.big{font-size:22px;padding:14px 34px;letter-spacing:1px}
 button.b.gray{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
-button.b.red{background:linear-gradient(135deg,#d6336c,#a31d52);color:#fff;box-shadow:0 4px 14px rgba(224,53,122,.4)}
+button.b.red{background:linear-gradient(135deg,#c0581a,#8a3a0e);color:#fff;box-shadow:0 4px 14px rgba(138,58,14,.4)}
 button.b:disabled{opacity:.4;cursor:default;box-shadow:none}
 a{color:var(--gold)}
 .muted{color:var(--soft);font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{background:rgba(214,51,108,.1);border:1px solid rgba(214,51,108,.45);border-radius:999px;padding:4px 6px 4px 12px;font-size:16px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.chip{background:rgba(138,82,0,.1);border:1px solid rgba(138,82,0,.45);border-radius:999px;padding:4px 6px 4px 12px;font-size:16px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
 .chip.void{text-decoration:line-through;opacity:.45}
-.chip button{border:0;background:#d6336c;color:#fff;border-radius:999px;font-size:12px;padding:2px 8px;cursor:pointer}
+.chip button{border:0;background:#b8651b;color:#fff;border-radius:999px;font-size:12px;padding:2px 8px;cursor:pointer}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th{color:var(--gold);font-weight:600}
-th,td{border-bottom:1px solid rgba(214,51,108,.25);padding:7px 8px;text-align:left}
-.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff}
-.tag.ex{background:#8a6f7c;color:#fff}
+th,td{border-bottom:1px solid rgba(138,82,0,.25);padding:7px 8px;text-align:left}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412}
+.tag.ex{background:#8a7550;color:#fff}
 .center{text-align:center}
 /* 開獎全螢幕畫面：必須完全不透明，否則背景（尚未公布的得主名單）會透出來洩漏結果 */
-#stage{background:radial-gradient(800px 500px at 50% 40%,#ffe3ee,#fff5f9 75%) !important}
+#stage{background:radial-gradient(800px 500px at 50% 40%,#ffe9a8,#fff8dc 75%) !important}

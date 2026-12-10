@@ -7,33 +7,33 @@
 <link rel="modulepreload" href="common.js"><link rel="modulepreload" href="firebase-config.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
 <link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://identitytoolkit.googleapis.com">
-<link rel="stylesheet" href="theme.css?v=20261211">
+<link rel="stylesheet" href="theme.css?v=20261211b">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;}
+h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#b07a1c,#7a4a12 45%,#4a2a08);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .sub{text-align:center;color:var(--soft);font-size:14px;margin-bottom:16px;letter-spacing:1px}
 input{width:100%;font-size:20px;padding:14px;margin:10px 0;text-align:center}
-button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;box-shadow:0 0 18px rgba(255,111,165,.45);letter-spacing:2px}
+button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;box-shadow:0 0 18px rgba(240,162,10,.45);letter-spacing:2px}
 button:disabled{opacity:.5}
-.err{color:#d6336c;font-size:15px;min-height:20px;text-align:center;line-height:1.5}
+.err{color:#b8651b;font-size:15px;min-height:20px;text-align:center;line-height:1.5}
 .hint{font-size:12px;color:var(--soft);text-align:center}
 .me{display:flex;justify-content:space-between;align-items:center;font-size:15px}
 .me b{font-size:20px}
-.shot{border:2px solid var(--gold);background:rgba(255,111,165,.1);text-align:center;font-size:16px;line-height:1.55;box-shadow:0 0 22px rgba(255,111,165,.3);animation:pulse2 2.2s ease-in-out infinite}
+.shot{border:2px solid var(--gold);background:rgba(240,162,10,.1);text-align:center;font-size:16px;line-height:1.55;box-shadow:0 0 22px rgba(240,162,10,.3);animation:pulse2 2.2s ease-in-out infinite}
 .shot b{display:block;font-size:20px;color:var(--gold);margin-bottom:2px}
-@keyframes pulse2{50%{box-shadow:0 0 34px rgba(255,111,165,.6)}}
+@keyframes pulse2{50%{box-shadow:0 0 34px rgba(240,162,10,.6)}}
 .status{text-align:center;font-size:18px;padding:18px 12px}
-.status.win{background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;font-weight:700;font-size:22px;box-shadow:0 0 34px rgba(255,111,165,.7)}
-.drawing{background:rgba(255,111,165,.2);border:1px solid var(--gold);color:var(--gold);text-align:center;border-radius:14px;padding:14px;margin:12px 0;font-size:18px;font-weight:700;box-shadow:0 0 22px rgba(255,111,165,.35);animation:pulse 1s infinite}
+.status.win{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;font-weight:700;font-size:22px;box-shadow:0 0 34px rgba(240,162,10,.7)}
+.drawing{background:rgba(240,162,10,.2);border:1px solid var(--gold);color:var(--gold);text-align:center;border-radius:14px;padding:14px;margin:12px 0;font-size:18px;font-weight:700;box-shadow:0 0 22px rgba(240,162,10,.35);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .prize h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:8px;color:var(--gold)}
 .prize .cnt{font-size:14px;font-weight:400;color:var(--soft);white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{padding:4px 12px;font-size:16px}
-.chip.mine{background:linear-gradient(135deg,#d6336c,#a31d52);border-color:var(--gold);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(255,111,165,.7)}
+.chip.mine{background:linear-gradient(135deg,#c0581a,#8a3a0e);border-color:var(--gold);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(240,162,10,.7)}
 .none{color:var(--soft);font-size:14px;margin-top:6px}
 .small{text-align:center;font-size:13px;color:var(--soft);margin:14px 0}
-#net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#a31d52;color:#fff;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(255,111,165,.2)}
+#net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#6b3d0a;color:#fff;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(240,162,10,.2)}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 /* 傳統摸彩券：米白紙、紅色雙線邊框、「摸彩券」大標、號碼框，下方以虛線隔開存根聯（兩聯都印同一號碼） */
 .tk{position:relative;margin:16px auto 10px;max-width:380px;filter:drop-shadow(0 8px 14px rgba(120,30,60,.22));animation:tkin .5s ease-out both}
@@ -56,7 +56,15 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 .tk-stub .l{font-size:13px;letter-spacing:3px;color:#b3213d;font-weight:700;text-align:left;line-height:1.4}
 .tk-stub .l em{display:block;font-style:normal;font-weight:400;color:#2b1a14;letter-spacing:2px;font-size:13px}
 .tk-stub b{font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:26px;letter-spacing:3px;color:#b3213d}
-.linkbtn{background:none!important;box-shadow:none!important;color:#c2255c;text-decoration:underline;font-size:16px;letter-spacing:0;padding:10px;margin-top:6px;font-weight:600}
+.linkbtn{background:none!important;box-shadow:none!important;color:#8a5200;text-decoration:underline;font-size:16px;letter-spacing:0;padding:10px;margin-top:6px;font-weight:600}
+.savebtn{display:block;max-width:380px;margin:0 auto 14px;background:linear-gradient(135deg,#c0581a,#8a3a0e);color:#fff;box-shadow:0 4px 14px rgba(163,29,82,.4);letter-spacing:1px}
+.imgov{position:fixed;inset:0;z-index:50;background:rgba(58,22,38,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.imgbox{background:#fff;border-radius:14px;padding:14px;max-width:420px;width:100%;text-align:center}
+.imgbox img{width:100%;height:auto;border:1px solid rgba(138,82,0,.3);border-radius:4px;-webkit-touch-callout:default;user-select:auto}
+.imgnote{background:#fff6d6;border:1px solid rgba(138,82,0,.35);color:#6e3a52;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.5}
+.imghint{font-weight:700;color:#6b3d0a;margin-bottom:8px;font-size:15px;line-height:1.5}
+.imgdl{display:block;margin:10px 0;color:#8a5200;font-size:15px}
+.imgbox button{margin-top:4px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -187,9 +195,84 @@ function winnersOf() {
   return out;
 }
 
+// ---------- 把摸彩券存成圖片（不用截圖）----------
+const evTitleNow = () => (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, '');
+function drawTicketPng(m, evTitle) {
+  const W = 760, H = 910, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), RED = '#b3213d', INK = '#2b1a14', SOFT = '#5a3a2e', PAPER = '#fffaf0';
+  const SERIF = '"Noto Serif TC","Songti TC","PMingLiU","Source Han Serif TC",serif', SANS = '-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif', MONO = '"Courier New",ui-monospace,Menlo,monospace';
+  const spaced = (t, cx, y, gap) => { // 帶字距置中
+    const w = [...t].map(ch => x.measureText(ch).width), total = w.reduce((a, b) => a + b, 0) + gap * (t.length - 1);
+    let px = cx - total / 2; x.textAlign = 'left';
+    [...t].forEach((ch, i) => { x.fillText(ch, px, y); px += w[i] + gap; }); x.textAlign = 'center';
+  };
+  x.fillStyle = PAPER; x.fillRect(0, 0, W, H);
+  x.strokeStyle = RED; x.lineWidth = 6; x.strokeRect(36, 36, W - 72, 640);
+  x.lineWidth = 2; x.strokeRect(46, 46, W - 92, 620);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = RED; x.font = `900 92px ${SERIF}`; spaced('摸彩券', W / 2, 160, 26);
+  x.fillStyle = SOFT; x.font = `30px ${SANS}`; spaced(evTitle.slice(0, 18), W / 2, 214, 6);
+  x.strokeStyle = RED; x.lineWidth = 2; x.beginPath(); x.moveTo(90, 244); x.lineTo(W - 90, 244); x.moveTo(90, 252); x.lineTo(W - 90, 252); x.stroke();
+  x.lineWidth = 5; x.strokeRect(170, 284, W - 340, 200);
+  x.fillStyle = RED; x.font = `700 26px ${SANS}`; spaced('號　碼', W / 2, 326, 10);
+  x.font = `800 ${m.ticket.length > 5 ? 100 : 124}px ${MONO}`; spaced(m.ticket, W / 2, 448, 6);
+  x.fillStyle = SOFT; x.font = `30px ${SANS}`; x.textAlign = 'left'; spaced('姓名', 120, 560, 8); x.textAlign = 'left'; x.fillText('', 0, 0);
+  x.fillStyle = INK; x.font = `700 50px ${SANS}`; spaced(m.name.slice(0, 12), W / 2 + 40, 560, 6);
+  x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(84, 580); x.lineTo(W - 84, 580); x.stroke();
+  x.fillStyle = SOFT; x.font = `26px ${SANS}`; spaced('憑券領獎　請妥善保存', W / 2, 636, 6);
+  x.strokeStyle = RED; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(0, 712); x.lineTo(W, 712); x.stroke(); x.setLineDash([]);
+  x.fillStyle = PAPER; x.fillRect(W / 2 - 90, 696, 180, 32);
+  x.fillStyle = RED; x.font = `22px ${SANS}`; spaced('沿虛線撕下', W / 2, 720, 6);
+  x.strokeStyle = RED; x.lineWidth = 3; x.strokeRect(36, 752, W - 72, 122);
+  x.textAlign = 'left'; x.fillStyle = RED; x.font = `700 30px ${SANS}`; x.fillText('存根聯', 66, 802);
+  x.fillStyle = INK; x.font = `28px ${SANS}`; x.fillText(m.name.slice(0, 12), 66, 846);
+  x.textAlign = 'right'; x.fillStyle = RED; x.font = `800 64px ${MONO}`; x.fillText(m.ticket, W - 66, 840);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+// 平台判斷：iOS／Android／App 內建瀏覽器（LINE、Facebook、Instagram 等常不支援分享與下載，只能長按圖片儲存）
+const UA = navigator.userAgent || '';
+const isIOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const isInApp = /Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|KAKAOTALK|Messenger|Twitter/i.test(UA);
+function showImageOverlay(url, ticket, note) {
+  const close = () => { ov.remove(); URL.revokeObjectURL(url); };
+  const hint = isIOS ? '長按下面的圖片，選「加入照片」或「儲存圖片」' : '長按下面的圖片，選「下載圖片」或「儲存圖片」';
+  const ov = el('div', { class: 'imgov', onclick: e => { if (e.target === ov) close(); } },
+    el('div', { class: 'imgbox' },
+      note ? el('div', { class: 'imgnote' }, note) : null,
+      el('div', { class: 'imghint' }, hint),
+      el('img', { src: url, alt: '摸彩券 ' + ticket }),
+      !isIOS ? el('a', { class: 'imgdl', href: url, download: `摸彩券-${ticket}.png` }, '或點這裡下載圖片') : null,
+      el('button', { onclick: close }, '關閉')));
+  document.body.append(ov);
+}
+async function saveTicketImage(btn) {
+  if (!me) return;
+  const old = btn.textContent; btn.disabled = true; btn.textContent = '製作圖片中…';
+  try {
+    try { await document.fonts.ready; } catch (_) {}
+    const blob = await drawTicketPng(me, evTitleNow());
+    const fname = `摸彩券-${me.ticket}.png`, file = new File([blob], fname, { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    // 1) App 內建瀏覽器（LINE 等）：分享與下載常失效，直接顯示圖片請使用者長按儲存
+    if (isInApp) return showImageOverlay(url, me.ticket, '你正在 App 內開啟網頁，請長按圖片儲存；也可以右上角選「用瀏覽器開啟」');
+    // 2) iPhone／iPad：系統分享選單裡有「儲存影像」，一鍵進相簿
+    if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '摸彩券 ' + me.ticket }); URL.revokeObjectURL(url); return; }
+      catch (e) { if (e && e.name === 'AbortError') { URL.revokeObjectURL(url); return; } }
+      return showImageOverlay(url, me.ticket);
+    }
+    // 3) Android 與電腦：直接下載（會出現在相簿或「下載」資料夾），同時顯示圖片當備援
+    const a = el('a', { href: url, download: fname, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
+    if (isAndroid) return showImageOverlay(url, me.ticket, '已開始下載圖片，可到「相簿」或「下載」查看。若沒有出現，請照下面方式儲存');
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (e) { console.error(e); alert('製作圖片失敗，請改用手機截圖'); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+
 // 傳統摸彩券：摸彩聯（大標、號碼框、姓名）＋虛線＋存根聯（同一號碼）
 function ticketEl(m) {
-  const evTitle = (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, '');
+  const evTitle = evTitleNow();
   return el('div', { class: 'tk' }, el('div', { class: 'tk-sheet' },
     el('div', { class: 'tk-box' },
       el('div', { class: 'tk-title' }, '摸彩券'),
@@ -207,8 +290,9 @@ function renderMain() {
   const pend = settings && settings.pending;
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
-  kids.push(ticketEl(me));
-  kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。如果弄丟了，回到報到頁輸入姓名與手機末三碼，按「忘記序號」就能找回。`));
+  const saveBtn = el('button', { class: 'savebtn', onclick: () => saveTicketImage(saveBtn) }, '儲存這張券到手機相簿');
+  kids.push(ticketEl(me), saveBtn);
+  kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在把券存起來'), `按上面的「儲存這張券到手機相簿」就能存成圖片（也可以自己截圖）。領獎時出示號碼 ${me.ticket}，就算手機沒網路、沒電重開也有憑證。如果弄丟了，回到報到頁輸入姓名與手機末三碼，按「忘記序號」就能找回。`));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
     kids.push(el('div', { class: 'drawing' }, `正在抽「${pLabel(pz)}」${pend.count} 位…`));
@@ -216,7 +300,7 @@ function renderMain() {
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
     : el('div', { class: 'card status' }, '祝你好運，繼續等待抽獎！'));
-  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#c2255c;' }, '— 得獎名單（即時更新）—'));
+  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#8a5200;' }, '— 得獎名單（即時更新）—'));
   if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
   for (const pz of prizes) {
     const ws = winners.filter(w => w.prizeId === pz.id);
@@ -239,7 +323,7 @@ function render() { if (gone) return; if (me) renderMain(); else if (!document.q
 function confetti() {
   const c = document.getElementById('fx'), x = c.getContext('2d');
   c.width = innerWidth; c.height = innerHeight;
-  const cols = ['#ff6fa5', '#ff8fb8', '#d6336c', '#ffb3cf', '#b28dff'];
+  const cols = ['#f0a20a', '#f5c04a', '#b8651b', '#ffd98a', '#b8651b'];
   const ps = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 5, s: 5 + Math.random() * 7, col: cols[Math.random() * cols.length | 0], r: Math.random() * 6 }));
   let t = 0;
   (function f() {
