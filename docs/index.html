@@ -270,12 +270,8 @@ async function saveTicketImage(btn) {
     const url = URL.createObjectURL(blob);
     // 1) App 內建瀏覽器（LINE 等）：分享與下載常失效，直接顯示圖片請使用者長按儲存
     if (isInApp) return showImageOverlay(url, me.ticket, '你正在 App 內開啟網頁，請長按圖片儲存；也可以右上角選「用瀏覽器開啟」');
-    // 2) iPhone／iPad：系統分享選單裡有「儲存影像」，一鍵進相簿
-    if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: '摸彩券 ' + me.ticket }); URL.revokeObjectURL(url); return; }
-      catch (e) { if (e && e.name === 'AbortError') { URL.revokeObjectURL(url); return; } }
-      return showImageOverlay(url, me.ticket);
-    }
+    // 2) iPhone／iPad：網頁無法直接寫入相簿；不用系統分享選單，改顯示圖片，長按選「加入照片」
+    if (isIOS) return showImageOverlay(url, me.ticket);
     // 3) Android 與電腦：直接下載（會出現在相簿或「下載」資料夾），同時顯示圖片當備援
     const a = el('a', { href: url, download: fname, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
     if (isAndroid) return showImageOverlay(url, me.ticket, '已開始下載圖片，可到「相簿」或「下載」查看。若沒有出現，請照下面方式儲存');
