@@ -3,7 +3,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
-    // 擁有者（寫死）＋ admins 集合內的 Google 帳號（需已驗證）。擁有者可在網頁「設定」增減管理者
+    // 擁有者（寫死）＋ admins 集合內的 Google 帳號（需已驗證）
     function isOwner() {
       return signedIn()
         && request.auth.token.get('email', '') == 'greenmail101101@gmail.com'
@@ -14,73 +14,87 @@ service cloud.firestore {
         || (signedIn() && request.auth.token.get('email_verified', false) == true
             && exists(/databases/$(database)/documents/admins/$(request.auth.token.get('email', 'none'))));
     }
-    function settings() { return get(/databases/$(database)/documents/config/settings).data; }
 
-    match /admins/{email} { allow read: if isAdmin(); allow write: if isOwner(); }
+    // 管理者名單（所有場次共用）：任何管理者都能新增／移除管理者；擁有者寫死在規則裡，不會被移除
+    match /admins/{email} { allow read, write: if isAdmin(); }
 
-    match /config/{doc} { allow read: if true; allow write: if isAdmin(); }
-    match /stats/{doc}  { allow read: if true; allow write: if isAdmin(); }
-    match /prizes/{id}  { allow read: if true; allow write: if isAdmin(); }
-
-    match /draws/{id} {
-      allow read: if isAdmin() || resource.data.revealed == true;
+    // ---- 每一場尾牙各自獨立：events/{eid}/… ----
+    match /events/{eid} {
+      allow read: if true;                 // 場次名稱公開（手機報到頁要顯示）
       allow write: if isAdmin();
-    }
 
-    match /counter/{doc} {
-      allow read: if signedIn();
-      allow write: if isAdmin();
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last']) && request.resource.data.n == 1
-        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
-      allow update: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last'])
-        && request.resource.data.n == resource.data.n + 1
-        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
-    }
+      function settings() { return get(/databases/$(database)/documents/events/$(eid)/config/settings).data; }
 
-    match /valid/{ticket} { allow read: if signedIn(); allow write: if isAdmin(); }
+      match /config/{doc} { allow read: if true; allow write: if isAdmin(); }
+      match /stats/{doc}  { allow read: if true; allow write: if isAdmin(); }
+      match /prizes/{id}  { allow read: if true; allow write: if isAdmin(); }
 
-    match /tickets/{ticket} {
-      allow read: if isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
-      allow create: if isAdmin() || (
-        signedIn()
-        && ticket.matches('^[A-Z0-9]{1,12}$')
-        && request.resource.data.keys().hasOnly(['name', 'ticket', 'uid', 'ts', 'excluded'])
-        && request.resource.data.keys().hasAll(['name', 'ticket', 'uid', 'ts', 'excluded'])
-        && request.resource.data.ticket == ticket
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
-        && request.resource.data.ts is number
-        && request.resource.data.excluded == false
-        && settings().open == true
-        && getAfter(/databases/$(database)/documents/counter/next).data.last == ticket
-        && (settings().requireValid != true || exists(/databases/$(database)/documents/valid/$(ticket)))
-        && existsAfter(/databases/$(database)/documents/devices/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/tickets_private/$(ticket))
-      );
-      allow update, delete: if isAdmin();
-    }
+      // 已公布的抽獎結果才公開；尚未公布的只有管理者看得到
+      match /draws/{id} {
+        allow read: if isAdmin() || resource.data.revealed == true;
+        allow write: if isAdmin();
+      }
 
-    match /tickets_private/{ticket} {
-      allow read: if isAdmin();
-      allow create: if isAdmin() || (
-        signedIn()
-        && request.resource.data.keys().hasOnly(['phone3', 'uid'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.phone3 is string
-        && request.resource.data.phone3.matches('^[0-9]{3}$')
-        && getAfter(/databases/$(database)/documents/tickets/$(ticket)).data.uid == request.auth.uid
-      );
-      allow update, delete: if isAdmin();
-    }
+      // 發號計數器：使用者只能「加 1」，且必須同一批建立自己的券號
+      match /counter/{doc} {
+        allow read: if signedIn();
+        allow write: if isAdmin();
+        allow create: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last']) && request.resource.data.n == 1
+          && getAfter(/databases/$(database)/documents/events/$(eid)/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
+        allow update: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last'])
+          && request.resource.data.n == resource.data.n + 1
+          && getAfter(/databases/$(database)/documents/events/$(eid)/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
+      }
 
-    match /devices/{uid} {
-      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['ticket', 'ts'])
-        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.ticket)).data.uid == uid;
-      allow update, delete: if isAdmin();
+      // 有效券號白名單（可選）
+      match /valid/{ticket} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+      // 報到資料：文件 ID = 券號。本人只能讀自己的；不存在的文件可讀（用來預先檢查）
+      match /tickets/{ticket} {
+        allow read: if isAdmin() || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
+        allow create: if isAdmin() || (
+          signedIn()
+          && ticket.matches('^[A-Z0-9]{1,12}$')
+          && request.resource.data.keys().hasOnly(['name', 'ticket', 'uid', 'ts', 'excluded'])
+          && request.resource.data.keys().hasAll(['name', 'ticket', 'uid', 'ts', 'excluded'])
+          && request.resource.data.ticket == ticket
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 20
+          && request.resource.data.ts is number
+          && request.resource.data.excluded == false
+          && settings().open == true
+          && getAfter(/databases/$(database)/documents/events/$(eid)/counter/next).data.last == ticket
+          && (settings().requireValid != true || exists(/databases/$(database)/documents/events/$(eid)/valid/$(ticket)))
+          && existsAfter(/databases/$(database)/documents/events/$(eid)/devices/$(request.auth.uid))
+          && existsAfter(/databases/$(database)/documents/events/$(eid)/tickets_private/$(ticket))
+        );
+        allow update, delete: if isAdmin();
+      }
+
+      // 末三碼：只有管理者讀得到
+      match /tickets_private/{ticket} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() || (
+          signedIn()
+          && request.resource.data.keys().hasOnly(['phone3', 'uid'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.phone3 is string
+          && request.resource.data.phone3.matches('^[0-9]{3}$')
+          && getAfter(/databases/$(database)/documents/events/$(eid)/tickets/$(ticket)).data.uid == request.auth.uid
+        );
+        allow update, delete: if isAdmin();
+      }
+
+      // 一支手機（匿名登入的 uid）在同一場只能報到一次
+      match /devices/{uid} {
+        allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['ticket', 'ts'])
+          && getAfter(/databases/$(database)/documents/events/$(eid)/tickets/$(request.resource.data.ticket)).data.uid == uid;
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }

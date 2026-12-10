@@ -1,0 +1,41 @@
+/* 尾牙摸彩：喜氣 × 科技感（深紅黑底 + 金色霓虹 + 玻璃卡片）。手機頁與後台共用 */
+:root{--red:#d3102f;--deep:#5a0a1a;--gold:#ffd666;--gold2:#ff9f1a;--ink:#fbeedd;--soft:rgba(255,226,190,.68);--line:rgba(255,214,102,.24);--glass:rgba(255,255,255,.055)}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);min-height:100vh;
+  background:
+    radial-gradient(900px 520px at 12% -12%,rgba(211,16,47,.6),transparent 62%),
+    radial-gradient(700px 480px at 100% 0,rgba(255,159,26,.2),transparent 55%),
+    linear-gradient(rgba(255,214,102,.05) 1px,transparent 1px) 0 0/44px 44px,
+    linear-gradient(90deg,rgba(255,214,102,.05) 1px,transparent 1px) 0 0/44px 44px,
+    #12040a;
+  background-attachment:fixed}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,255,255,.03) inset,0 10px 34px rgba(0,0,0,.45),0 0 24px rgba(211,16,47,.12)}
+.card h2{margin:0 0 12px;font-size:18px;color:var(--gold);display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:18px;border-radius:2px;background:linear-gradient(var(--gold),var(--gold2));box-shadow:0 0 10px rgba(255,190,60,.8)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+input,select,textarea{font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,214,102,.35);background:rgba(0,0,0,.35);color:#fff;outline:none;transition:box-shadow .15s,border-color .15s}
+input::placeholder,textarea::placeholder{color:rgba(255,226,190,.4)}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,214,102,.18),0 0 14px rgba(255,190,60,.35)}
+select option{background:#2a0a12;color:#fff}
+input[type=checkbox]{accent-color:var(--gold);width:18px;height:18px;vertical-align:-3px}
+textarea{width:100%;min-height:90px}
+button.b{font-size:16px;font-weight:700;padding:9px 16px;border:0;border-radius:10px;background:linear-gradient(135deg,#ffe08a,#ff9f1a);color:#4a1a00;cursor:pointer;box-shadow:0 0 14px rgba(255,170,40,.35);transition:transform .08s,box-shadow .15s}
+button.b:hover{box-shadow:0 0 22px rgba(255,190,60,.65)}
+button.b:active{transform:translateY(1px) scale(.98)}
+button.b.big{font-size:22px;padding:14px 34px;letter-spacing:1px}
+button.b.gray{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+button.b.red{background:linear-gradient(135deg,#ff4d5e,#c8102e);color:#fff;box-shadow:0 0 14px rgba(211,16,47,.5)}
+button.b:disabled{opacity:.4;cursor:default;box-shadow:none}
+a{color:var(--gold)}
+.muted{color:var(--soft);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:rgba(255,214,102,.14);border:1px solid rgba(255,214,102,.3);border-radius:999px;padding:4px 6px 4px 12px;font-size:16px;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.chip.void{text-decoration:line-through;opacity:.45}
+.chip button{border:0;background:rgba(255,214,102,.35);color:#3b1500;border-radius:999px;font-size:12px;padding:2px 8px;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{color:var(--gold);font-weight:600}
+th,td{border-bottom:1px solid rgba(255,214,102,.14);padding:7px 8px;text-align:left}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:linear-gradient(135deg,#ffe08a,#ffb300);color:#4a1a00}
+.tag.ex{background:#8d8d8d;color:#fff}
+.center{text-align:center}

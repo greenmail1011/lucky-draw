@@ -4,32 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>尾牙摸彩</title>
+<link rel="stylesheet" href="theme.css">
 <style>
-:root{--red:#b3122b;--deep:#7a0a1d;--gold:#ffd666;--cream:#fff7e6}
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:linear-gradient(180deg,var(--deep),var(--red) 40%,#d4381f);color:var(--cream);min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .wrap{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:28px;text-align:center;margin:8px 0 2px;color:var(--gold);letter-spacing:2px}
-.sub{text-align:center;opacity:.85;font-size:14px;margin-bottom:16px}
-.card{background:rgba(255,247,230,.97);color:#3b1d12;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-input{width:100%;font-size:20px;padding:14px;border-radius:12px;border:2px solid #e0b36a;margin:10px 0;text-align:center}
-button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(#ffb300,#ff8f00);color:#4a1a00}
+h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#fff3c4,#ffd666 45%,#ff9f1a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,170,40,.45))}
+.sub{text-align:center;color:var(--soft);font-size:14px;margin-bottom:16px;letter-spacing:1px}
+input{width:100%;font-size:20px;padding:14px;margin:10px 0;text-align:center}
+button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ffe08a,#ff9f1a);color:#4a1a00;box-shadow:0 0 18px rgba(255,170,40,.45);letter-spacing:2px}
 button:disabled{opacity:.5}
-.err{color:#b3122b;font-size:14px;min-height:20px;text-align:center}
-.hint{font-size:12px;color:#8a5a3a;text-align:center}
+.err{color:#ff9e9e;font-size:14px;min-height:20px;text-align:center}
+.hint{font-size:12px;color:var(--soft);text-align:center}
 .me{display:flex;justify-content:space-between;align-items:center;font-size:15px}
 .me b{font-size:20px}
 .status{text-align:center;font-size:18px;padding:18px 12px}
-.status.win{background:linear-gradient(135deg,#ffe082,#ffb300);font-weight:700;font-size:22px}
-.drawing{background:#2b0a12;color:var(--gold);text-align:center;border-radius:14px;padding:14px;margin:12px 0;font-size:18px;font-weight:700;animation:pulse 1s infinite}
+.status.win{background:linear-gradient(135deg,#ffe08a,#ffb300);color:#4a1a00;font-weight:700;font-size:22px;box-shadow:0 0 34px rgba(255,190,60,.7)}
+.drawing{background:rgba(0,0,0,.5);border:1px solid var(--gold);color:var(--gold);text-align:center;border-radius:14px;padding:14px;margin:12px 0;font-size:18px;font-weight:700;box-shadow:0 0 22px rgba(255,190,60,.35);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
-.prize h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:8px}
-.prize .cnt{font-size:14px;font-weight:400;color:#8a5a3a;white-space:nowrap}
+.prize h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:8px;color:var(--gold)}
+.prize .cnt{font-size:14px;font-weight:400;color:var(--soft);white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{background:#fde8c4;border-radius:999px;padding:4px 12px;font-size:16px}
-.chip.mine{background:#c62828;color:#fff;font-weight:700;box-shadow:0 0 0 2px var(--gold)}
-.none{color:#a98a72;font-size:14px;margin-top:6px}
-.small{text-align:center;font-size:13px;opacity:.8;margin:14px 0}
+.chip{padding:4px 12px;font-size:16px}
+.chip.mine{background:linear-gradient(135deg,#ff4d5e,#c8102e);border-color:var(--gold);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(255,80,90,.7)}
+.none{color:var(--soft);font-size:14px;margin-top:6px}
+.small{text-align:center;font-size:13px;color:var(--soft);margin:14px 0}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -42,7 +39,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
   <div id="app"><div class="small">載入中…</div></div>
 </div>
 <script type="module">
-import { db, auth, configured, normTicket, normName, normPhone3, el, label } from './common.js';
+import { db, auth, configured, eid, ev, evc, normTicket, normName, normPhone3, el, label } from './common.js';
 import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { doc, getDoc, runTransaction, onSnapshot, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -53,6 +50,8 @@ let settings = null, prizes = [], draws = [], stats = null, seenWins = null;
 
 if (!configured) {
   $app.replaceChildren(el('div', { class: 'card' }, '⚠ 尚未設定 Firebase：請主辦人先完成 docs/firebase-config.js'));
+} else if (!eid) {
+  $app.replaceChildren(el('div', { class: 'card status' }, '請掃描主辦單位提供的報到 QR Code 進入'));
 } else init();
 
 function renderRegister(msg) {
@@ -83,19 +82,19 @@ function renderRegister(msg) {
 // 回傳 true 成功；否則回傳要顯示的錯誤文字。摸彩號碼由系統依序發放（交易鎖定，不會重複）
 async function register(name, phone3) {
   if (settings && settings.open === false) return '報到已截止，請洽工作人員';
-  const dev = await getDoc(doc(db, 'devices', uid));
+  const dev = await getDoc(ev('devices', uid));
   if (dev.exists()) return '這支手機已經報到過了（一支手機只能報到一次）。若填錯或有特殊情況，請洽工作人員';
   const prefix = normTicket((settings && settings.prefix) || 'A').slice(0, 4), width = 3;
-  const cref = doc(db, 'counter', 'next');
+  const cref = ev('counter', 'next');
   try {
     me = await runTransaction(db, async tx => {
       const c = await tx.get(cref);
       const n = (c.exists() ? c.data().n : 0) + 1;
       const ticket = prefix + String(n).padStart(width, '0'), ts = Date.now();
       tx.set(cref, { n, last: ticket });
-      tx.set(doc(db, 'tickets', ticket), { name, ticket, uid, ts, excluded: false });
-      tx.set(doc(db, 'tickets_private', ticket), { phone3, uid });
-      tx.set(doc(db, 'devices', uid), { ticket, ts });
+      tx.set(ev('tickets', ticket), { name, ticket, uid, ts, excluded: false });
+      tx.set(ev('tickets_private', ticket), { phone3, uid });
+      tx.set(ev('devices', uid), { ticket, ts });
       return { name, ticket };
     });
   } catch (e) {
@@ -118,7 +117,7 @@ function renderMain() {
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:34px;color:#b3122b;letter-spacing:2px' }, me.ticket)),
+    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#ffd666;letter-spacing:3px;text-shadow:0 0 16px rgba(255,190,60,.7)' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
@@ -127,7 +126,7 @@ function renderMain() {
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '🎉 恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, '請向工作人員領獎'))
     : el('div', { class: 'card status' }, '🍀 祝你好運，繼續等待抽獎！'));
-  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#ffd666' }, '— 得獎名單（即時更新）—'));
+  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#ffd666;text-shadow:0 0 12px rgba(255,190,60,.5)' }, '— 得獎名單（即時更新）—'));
   if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
   for (const pz of prizes) {
     const ws = winners.filter(w => w.prizeId === pz.id);
@@ -163,10 +162,14 @@ async function init() {
   try {
     const cred = auth.currentUser ? { user: auth.currentUser } : await signInAnonymously(auth);
     uid = cred.user.uid;
+    const evDoc = await getDoc(doc(db, 'events', eid));
+    if (!evDoc.exists()) { $app.replaceChildren(el('div', { class: 'card status' }, '找不到這場尾牙，請確認 QR Code 是否正確')); return; }
+    const evName = evDoc.data().name || '';
+    if (evName) { document.title = evName; document.querySelector('.sub').textContent = evName + '｜掃碼報到，即時同步抽獎結果'; }
     // 這支手機報到過 → 直接回到自己的畫面（不需要再輸入）
-    const dev = await getDoc(doc(db, 'devices', uid));
+    const dev = await getDoc(ev('devices', uid));
     if (dev.exists()) {
-      const t = await getDoc(doc(db, 'tickets', dev.data().ticket));
+      const t = await getDoc(ev('tickets', dev.data().ticket));
       if (t.exists()) me = { name: t.data().name, ticket: t.id };
     }
   } catch (e) {
@@ -174,10 +177,10 @@ async function init() {
     $app.replaceChildren(el('div', { class: 'card' }, '連線失敗，請檢查網路後重新整理。'));
     return;
   }
-  onSnapshot(doc(db, 'config', 'settings'), s => { settings = s.exists() ? s.data() : null; render(); }, console.error);
-  onSnapshot(collection(db, 'prizes'), s => { prizes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
-  onSnapshot(query(collection(db, 'draws'), where('revealed', '==', true)), s => { draws = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, console.error);
-  onSnapshot(doc(db, 'stats', 'total'), s => { stats = s.exists() ? s.data() : null; if (me) render(); }, () => {});
+  onSnapshot(ev('config', 'settings'), s => { settings = s.exists() ? s.data() : null; render(); }, console.error);
+  onSnapshot(evc('prizes'), s => { prizes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
+  onSnapshot(query(evc('draws'), where('revealed', '==', true)), s => { draws = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, console.error);
+  onSnapshot(ev('stats', 'total'), s => { stats = s.exists() ? s.data() : null; if (me) render(); }, () => {});
   render();
 }
 </script>
