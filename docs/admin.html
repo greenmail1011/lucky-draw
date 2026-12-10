@@ -60,13 +60,20 @@ import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $root = document.getElementById('root'), $who = document.getElementById('who'), $stage = document.getElementById('stage');
-let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], valid = new Set(), stats = null;
+let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], valid = new Set(), stats = null, admins = [], isOwner = false;
 let tab = 'draw', started = false, animating = false, search = '';
 const ui = {};   // 輸入框暫存，重繪時還原
 
 if (!configured) $root.append(el('main', null, el('div', { class: 'card' }, '尚未設定 firebase-config.js')));
-else onAuthStateChanged(auth, user => {
-  if (user && !user.isAnonymous && user.email === ADMIN_EMAIL && user.emailVerified) { $who.textContent = user.email + ' '; $who.append(el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
+else onAuthStateChanged(auth, async user => {
+  let ok = false;
+  if (user && !user.isAnonymous && user.emailVerified && user.email) {
+    const mail = user.email.toLowerCase();
+    isOwner = mail === ADMIN_EMAIL.toLowerCase();
+    ok = isOwner;
+    if (!ok) { try { ok = (await getDoc(doc(db, 'admins', mail))).exists(); } catch (_) { ok = false; } }
+  }
+  if (ok) { $who.textContent = user.email + (isOwner ? '（擁有者）' : '') + ' '; $who.append(el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
   else renderLogin(user);
 });
 
@@ -75,7 +82,7 @@ function renderLogin(user) {
   const msg = user && !user.isAnonymous ? `此帳號（${user.email}）不是主持人帳號` : '';
   $root.replaceChildren(el('main', null, el('div', { class: 'card center' },
     el('h2', null, '主持人登入'),
-    el('div', { class: 'muted', style: 'margin-bottom:12px' }, `只有 ${ADMIN_EMAIL} 能使用。請用「另一個瀏覽器或無痕視窗」登入，避免影響這支手機自己的報到身分。`),
+    el('div', { class: 'muted', style: 'margin-bottom:12px' }, `只有管理者名單內的 Google 帳號能使用。請用「另一個瀏覽器或無痕視窗」登入，避免影響這支手機自己的報到身分。`),
     el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入'),
     el('div', { style: 'color:#b3122b;margin-top:10px' }, msg))));
 }
@@ -92,6 +99,7 @@ async function start() {
   onSnapshot(collection(db, 'draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
   onSnapshot(collection(db, 'valid'), q => { valid = new Set(q.docs.map(d => d.id)); render(); }, console.error);
   onSnapshot(doc(db, 'stats', 'total'), d => { stats = d.data() || null; }, console.error);
+  onSnapshot(collection(db, 'admins'), q => { admins = q.docs.map(d => d.id).sort(); render(); }, console.error);
 }
 
 let lastN = -1;
@@ -282,6 +290,10 @@ function viewSettings() {
     el('div', { class: 'row' },
       el('button', { class: 'b', onclick: async () => { const t = expandTokens(ui.vtext || ''); if (!t.length) return alert('沒有可匯入的券號'); await chunked(t, (b, id) => b.set(doc(db, 'valid', id), { ok: true })); ui.vtext = ''; alert(`已匯入 ${t.length} 張`); } }, '匯入'),
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清空有效券號名單？')) { await delCollection('valid'); await set('requireValid', false); } } }, '清空名單'))),
+  el('div', { class: 'card' }, el('h2', null, '管理者（Google 帳號白名單）'),
+    el('div', { class: 'muted' }, `擁有者：${ADMIN_EMAIL}。名單內的帳號可登入主持人頁；只有擁有者能增減。`),
+    el('div', { class: 'chips' }, admins.length ? admins.map(m => el('span', { class: 'chip' }, m, isOwner ? el('button', { onclick: () => { if (confirm('移除 ' + m + '？')) deleteDoc(doc(db, 'admins', m)); } }, '移除') : null)) : el('span', { class: 'muted' }, '（目前只有擁有者）')),
+    isOwner ? el('div', { class: 'row' }, Object.assign(bind('newadmin'), { placeholder: '新增管理者 Gmail', style: 'min-width:240px' }), el('button', { class: 'b', onclick: async () => { const m = String(ui.newadmin || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return alert('請輸入正確的 Email'); await setDoc(doc(db, 'admins', m), { by: ADMIN_EMAIL, ts: Date.now() }); ui.newadmin = ''; render(); } }, '新增')) : null),
   el('div', { class: 'card' }, el('h2', null, '重置'),
     el('div', { class: 'row' },
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
