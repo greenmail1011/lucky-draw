@@ -196,7 +196,7 @@ function winnersOf() {
 }
 
 // ---------- 把摸彩券存成圖片（不用截圖）----------
-const evTitleNow = () => (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, '');
+function evTitleNow() { return (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, ''); }
 function drawTicketPng(m, evTitle) {
   const W = 760, H = 910, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'), RED = '#b3213d', INK = '#2b1a14', SOFT = '#5a3a2e', PAPER = '#fffaf0';
