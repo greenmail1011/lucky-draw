@@ -22,10 +22,12 @@ main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
 #stage .w{background:linear-gradient(135deg,#ffe08a,#ffb300);color:#4a1a00;font-size:34px;font-weight:800;border-radius:16px;padding:12px 26px;box-shadow:0 0 28px rgba(255,190,60,.7);animation:pop .5s both}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 #stage button{margin-top:26px}
-#tour{position:fixed;inset:0;background:rgba(10,2,5,.85);z-index:30;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
-#tour .box{background:linear-gradient(160deg,rgba(90,10,26,.96),rgba(20,4,10,.98));border:1px solid var(--line);color:var(--ink);border-radius:20px;max-width:520px;width:100%;padding:24px;max-height:92vh;overflow:auto;box-shadow:0 0 40px rgba(211,16,47,.45)}
-#tour h2{margin:6px 0 12px;font-size:24px;color:var(--gold)}
-#tour .tb p{font-size:18px;line-height:1.65;margin:8px 0}
+#tour{position:fixed;inset:0;z-index:30;display:none;pointer-events:none}
+#tour .spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,2,5,.84),0 0 0 3px #ffd666,0 0 28px 6px rgba(255,190,60,.85);animation:glow 1.3s ease-in-out infinite;transition:all .25s}
+@keyframes glow{50%{box-shadow:0 0 0 9999px rgba(8,2,5,.84),0 0 0 3px #fff3c4,0 0 44px 12px rgba(255,190,60,1)}}
+#tour .tip{position:fixed;pointer-events:auto;width:min(310px,calc(100% - 20px));background:linear-gradient(160deg,#6a0c20,#240710);border:1px solid #ffd666;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 24px rgba(255,190,60,.35);color:var(--ink)}
+#tour .tip b{display:block;font-size:19px;color:var(--gold);margin:4px 0}
+#tour .tip .tx{font-size:16px;line-height:1.55;margin-bottom:6px}
 .steps{font-size:16px;line-height:1.8;text-align:left;margin:10px auto 16px;max-width:460px}
 #qr{background:#fff;display:inline-block;padding:12px;border-radius:12px;box-shadow:0 0 30px rgba(255,190,60,.55)}
 </style>
@@ -81,7 +83,6 @@ function renderLogin(user) {
 
 async function start() {
   if (started) return; started = true;
-  try { if (!localStorage.getItem('ld_tour')) showTour(); } catch (_) { showTour(); }
   onSnapshot(collection(db, 'admins'), q => { admins = q.docs.map(d => d.id).sort(); render(); }, console.error);
   onSnapshot(collection(db, 'events'), q => { events = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.ts || 0) - (b.ts || 0)); render(); }, console.error);
   if (!eid) { render(); return; }
@@ -100,26 +101,60 @@ async function start() {
 let lastN = -1;
 function syncStats() { if (tickets.length !== lastN && !(stats && stats.n === tickets.length)) { lastN = tickets.length; setDoc(ev('stats', 'total'), { n: tickets.length }).catch(console.error); } }
 
-// ---------- 操作教學 ----------
-const TOUR = [
-  ['歡迎使用 🎁', ['這個系統讓大家用「手機報到」，再由你按一個鈕「自動抽獎」，不用紙本、不用印券。', '整個流程只有 5 步，跟著做就好。']],
-  ['第 1 步：建立尾牙', ['先按「新增一場尾牙」，輸入名稱，例如：「2026 公司尾牙」。', '之後如果有別場尾牙，可以再新增，每一場的資料都是分開的，不會混在一起。']],
-  ['第 2 步：設定獎項', ['點上方的「獎項」，輸入獎項名稱（例如：iPad）和名額，按「新增」。', '編號可以不填。', '現場臨時要加碼？回來按「＋加碼」，或在「抽獎」頁按「＋ 臨時加碼獎項」。']],
-  ['第 3 步：讓大家報到', ['點上方的「設定」，會看到一個 QR Code。把它投影在大螢幕，或截圖貼到群組。', '大家用手機相機掃描，輸入「姓名」和「手機末三碼」，就報到完成，系統會自動給他一個號碼。', '沒有手機的長輩？到「名單」頁，在下面「新增人員」一行寫一個名字就好。']],
-  ['第 4 步：開始抽獎', ['點上方的「抽獎」，選好獎項、輸入一次要抽幾位，按大大的「🎰 開抽」。', '抽出來的人會顯示在螢幕上，同時所有人的手機也會即時看到結果。', '中獎的人不會再被抽到下一個獎。']],
-  ['第 5 步：現場小狀況', ['中獎的人不在場？按他名字旁邊的「不在場/放棄」，名額會空出來，再抽一次就行。', '活動前建議先彩排；彩排完到「設定」最下面按「清除全部報到與抽獎」，就能重來。', '要讓同事一起管理？到「設定 → 管理者」輸入他的 Gmail 按新增。', '隨時可按右上角「❓ 教學」再看一次。']]
-];
-function closeTour() { document.getElementById('tour').style.display = 'none'; try { localStorage.setItem('ld_tour', '1'); } catch (_) {} }
-function showTour(i = 0) {
-  const $t = document.getElementById('tour'); $t.style.display = 'flex';
-  const [title, lines] = TOUR[i], last = i === TOUR.length - 1;
-  $t.replaceChildren(el('div', { class: 'box' },
-    el('div', { class: 'muted' }, `教學 ${i + 1} / ${TOUR.length}`), el('h2', null, title),
-    el('div', { class: 'tb' }, lines.map(l => el('p', null, l))),
-    el('div', { class: 'row', style: 'justify-content:space-between;margin-top:16px' },
-      el('div', null, i > 0 ? el('button', { class: 'b gray', onclick: () => showTour(i - 1) }, '← 上一步') : el('button', { class: 'b gray', onclick: closeTour }, '跳過')),
-      last ? el('button', { class: 'b big', onclick: closeTour }, '開始使用') : el('button', { class: 'b big', onclick: () => showTour(i + 1) }, '下一步 →'))));
+// ---------- 操作教學（聚光燈：背景變暗，亮框指出要按哪裡） ----------
+const findCard = txt => [...document.querySelectorAll('#root .card')].find(c => { const h = c.querySelector('h2'); return h && h.textContent.includes(txt); });
+const TABKEY = { '獎項': 'prizes', '設定': 'settings', '名單': 'people', '抽獎': 'draw' };
+const TOURS = {
+  list: [
+    { find: () => findCard('新增一場尾牙'), title: '① 先幫尾牙取名字', text: '在亮框裡輸入名稱（例如：2026 公司尾牙），再按金色的「新增」。' },
+    { find: () => findCard('尾牙場次'), title: '② 建好後從這裡進入', text: '按亮框裡的「進入後台」，就能管理這一場。', skipIf: () => !events.length }
+  ],
+  event: [
+    { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。編號可以不填。' },
+    { tab: '設定', find: () => findCard('報到 QR'), title: '② 讓大家掃碼報到', text: '把亮框裡的 QR Code 投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
+    { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
+    { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 按「開抽」', text: '選獎項、填一次抽幾位，按亮框裡大大的「🎰 開抽」。' },
+    { tab: '設定', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
+  ]
+};
+let tour = null;
+const tourKind = () => (eid && !badEvent ? 'event' : 'list');
+function closeTour() { const k = tour && tour.kind; tour = null; document.getElementById('tour').style.display = 'none'; try { if (k) localStorage.setItem('ld_tour_' + k, '1'); } catch (_) {} }
+function maybeTour() { if (tour || !started || animating) return; const k = tourKind(); try { if (localStorage.getItem('ld_tour_' + k)) return; } catch (_) { return; } showTour(k); }
+function showTour(kind = tourKind(), i = 0) {
+  const steps = TOURS[kind];
+  while (i < steps.length && steps[i].skipIf && steps[i].skipIf()) i++;
+  if (i >= steps.length) { tour = { kind }; return closeTour(); }
+  tour = { kind, i };
+  const s = steps[i];
+  if (s.tab && tab !== TABKEY[s.tab]) { tab = TABKEY[s.tab]; render(); }
+  const $t = document.getElementById('tour'); $t.style.display = 'block';
+  $t.replaceChildren(el('div', { class: 'spot' }), el('div', { class: 'tip' }));
+  setTimeout(() => { const t = s.find(); if (t) t.scrollIntoView({ block: 'center' }); placeTour(); }, 80);
 }
+function placeTour() {
+  if (!tour || tour.i == null) return;
+  const steps = TOURS[tour.kind], s = steps[tour.i], $t = document.getElementById('tour');
+  const spot = $t.querySelector('.spot'), tip = $t.querySelector('.tip'); if (!spot || !tip) return;
+  const skip = x => x.skipIf && x.skipIf(), key = tour.kind + tour.i;
+  if (tip.dataset.k !== key) {
+    tip.dataset.k = key;
+    const n = steps.filter(x => !skip(x)).length, idx = steps.slice(0, tour.i).filter(x => !skip(x)).length + 1, last = steps.slice(tour.i + 1).every(skip);
+    tip.replaceChildren(el('div', { class: 'muted' }, `教學 ${idx} / ${n}`), el('b', null, s.title), el('div', { class: 'tx' }, s.text),
+      el('div', { class: 'row', style: 'justify-content:space-between' },
+        el('button', { class: 'b gray', onclick: closeTour }, '跳過'),
+        el('button', { class: 'b', onclick: () => showTour(tour.kind, tour.i + 1) }, last ? '完成 ✓' : '下一步 →')));
+  }
+  const t = s.find(), h = tip.offsetHeight, w = tip.offsetWidth;
+  if (t) {
+    const r = t.getBoundingClientRect(), p = 8;
+    Object.assign(spot.style, { display: 'block', left: r.left - p + 'px', top: r.top - p + 'px', width: r.width + 2 * p + 'px', height: r.height + 2 * p + 'px' });
+    let top;
+    if (innerHeight - r.bottom > h + 24) top = r.bottom + 16; else if (r.top > h + 24) top = r.top - 16 - h; else top = innerHeight - h - 12;
+    tip.style.top = top + 'px'; tip.style.left = Math.max(10, Math.min(r.left, innerWidth - w - 10)) + 'px';
+  } else { spot.style.display = 'none'; tip.style.top = Math.max(10, (innerHeight - h) / 2) + 'px'; tip.style.left = Math.max(10, (innerWidth - w) / 2) + 'px'; }
+}
+addEventListener('resize', placeTour); addEventListener('scroll', placeTour, true);
 
 // ---------- 場次 ----------
 const evName = () => (events.find(e => e.id === eid) || {}).name || '';
@@ -372,7 +407,8 @@ function viewSettings() {
 }
 
 // ---------- 主畫面 ----------
-function render() {
+function render() { renderCore(); requestAnimationFrame(() => { if (tour) placeTour(); else maybeTour(); }); }
+function renderCore() {
   if (!started || animating) return;
   const act = document.activeElement, aid = act && act.id, pos = act && act.selectionStart;
   if (!eid || badEvent) { $root.replaceChildren(el('main', null, viewEvents())); return; }
