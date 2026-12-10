@@ -341,6 +341,16 @@ function init() {
     } catch (e) { console.warn(e); }
     try {
       await ensureUid();
+      // 本機備份的券若伺服器上已不存在或已換人（例如彩排後管理者清除全部報到），就清掉舊券；只在確實連上伺服器時才判斷，離線不動
+      if (me) {
+        try {
+          const t = await getDoc(ev('tickets', me.ticket));
+          if (!t.metadata.fromCache && (!t.exists() || t.data().name !== me.name)) {
+            try { localStorage.removeItem(KEY); } catch (_) {}
+            me = null; render();
+          }
+        } catch (e) { console.warn(e); }
+      }
       if (!me && await recoverMine()) render();       // 這支手機報到過 → 直接回到自己的畫面
     } catch (e) { console.warn(e); }
   })();
