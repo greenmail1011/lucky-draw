@@ -300,16 +300,6 @@ function renderMain() {
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
     : el('div', { class: 'card status' }, '祝你好運，繼續等待抽獎！'));
-  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#8a5200;' }, '— 得獎名單（即時更新）—'));
-  if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
-  for (const pz of prizes) {
-    const ws = winners.filter(w => w.prizeId === pz.id);
-    kids.push(el('div', { class: 'card prize' },
-      el('h3', null, el('span', null, pLabel(pz)), el('span', { class: 'cnt' }, `${ws.length}/${pz.quota}`)),
-      ws.length
-        ? el('div', { class: 'chips' }, ws.map(w => el('span', { class: 'chip' + (w.ticket === me.ticket ? ' mine' : '') }, label(w.name, w.ticket))))
-        : el('div', { class: 'none' }, '尚未開獎')));
-  }
   $app.replaceChildren(...kids);
 
   if (!drawsReady) return; // 第一次載入的既有得獎紀錄不放彩帶，只有之後新增的才放
