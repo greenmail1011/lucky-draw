@@ -43,7 +43,7 @@ import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from
 import { doc, getDoc, updateDoc, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $stage = document.getElementById('stage'), $bar = document.getElementById('bar'), $login = document.getElementById('login');
-let started = false, animating = false, evName = '', settings = {}, prizes = [], tickets = [], draws = [], sel = '', count = '1', showGrid = null;
+let started = false, animating = false, evName = '', settings = {}, prizes = [], tickets = [], draws = [], sel = '', count = '1', showGrid = null, quickMode = false;
 const busy = new Set();
 async function once(key, fn) { if (busy.has(key)) return; busy.add(key); try { return await fn(); } finally { busy.delete(key); } }
 document.getElementById('back').href = 'admin.html' + (eid ? '?e=' + eid : '');
@@ -92,18 +92,16 @@ async function start() {
   onSnapshot(evc('draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
 }
 
-function curPrize() { return prizes.find(p => p.id === sel) || prizes[0]; }
+const normalPrizes = () => prizes.filter(p => !p.quick);   // 「單純抽獎」自動建立的獎項不出現在選單
+const quickPrize = () => prizes.find(p => p.quick);
+function curPrize() { const l = normalPrizes(); return l.find(p => p.id === sel) || l[0]; }
 
 function render() {
   if (!started || animating) return;
   const pz = curPrize();
-  if (!pz) {
-    $bar.style.display = 'none';
-    $stage.replaceChildren(el('div', { class: 'pz' }, '尚未設定獎項'), el('div', { class: 'sub' }, '請先回後台新增獎項'), el('div', { class: 'done' }, el('a', { href: 'admin.html?e=' + eid }, el('button', { class: 'b big' }, '回後台'))));
-    return;
-  }
-  sel = pz.id;
   if (showGrid) return renderGrid();
+  if (quickMode || !pz) return renderQuick(pz);
+  sel = pz.id;
   const won = wonCount(pz.id), left = pz.quota - won, pool = eligible().length;
   const prev = draws.filter(d => d.revealed && d.prizeId === pz.id);
   $stage.replaceChildren(
@@ -117,10 +115,27 @@ function render() {
   renderBar(pz, left);
 }
 
+// 單純抽獎：臨時加碼、不想輸入獎品名稱時用，抽幾位就是幾位；結果會記在後台「加碼抽獎」項下
+function renderQuick(pz) {
+  const q = quickPrize(), pool = eligible().length;
+  const prev = q ? draws.filter(d => d.revealed && d.prizeId === q.id) : [];
+  $stage.replaceChildren(
+    el('div', { class: 'evn' }, evName),
+    el('div', { class: 'pz' }, '單純抽獎'),
+    el('div', { class: 'sub' }, '不指定獎品，抽幾位就是幾位'),
+    el('div', { class: 'sub', style: 'font-size:18px' }, `報到 ${tickets.length} 人，目前可抽 ${pool} 人`),
+    prev.length ? el('div', { class: 'prev' }, prev.map(d => el('div', { class: 'chips', style: 'justify-content:center' },
+      d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
+        el('button', { onclick: () => once('void' + d.id + i, () => voidWinner(d, i)) }, w.voided ? '恢復' : '不在場/放棄'))))) ) : null);
+  renderBar(pz, 1);
+}
+
 function renderBar(pz, left) {
   $bar.style.display = 'flex';
-  const s = el('select', { onchange: e => { sel = e.target.value; showGrid = null; render(); } },
-    prizes.map(p => el('option', { value: p.id, selected: p.id === pz.id }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)));
+  const QUICK = '__quick';
+  const s = el('select', { onchange: e => { quickMode = e.target.value === QUICK; if (!quickMode) sel = e.target.value; showGrid = null; render(); } },
+    normalPrizes().map(p => el('option', { value: p.id, selected: !quickMode && pz && p.id === pz.id }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)),
+    el('option', { value: QUICK, selected: quickMode || !pz }, '單純抽獎（不用輸入獎品）'));
   const n = el('input', { type: 'number', min: 1, value: count, style: 'width:90px', oninput: e => { count = e.target.value; } });
   $bar.replaceChildren(el('span', { class: 'lab' }, '獎項'), s, el('span', { class: 'lab' }, '一次抽'), n, el('span', { class: 'lab' }, '位'),
     el('button', { class: 'b go', disabled: left <= 0, onclick: () => once('draw', startDraw) }, '抽獎'));
@@ -128,6 +143,7 @@ function renderBar(pz, left) {
 
 async function startDraw() {
   if (animating) return;
+  if (quickMode || !curPrize()) return startQuickDraw();
   const pz = curPrize(); if (!pz) return;
   const left = pz.quota - wonCount(pz.id);
   if (left <= 0) return alert('這個獎項名額已滿（若有人不在場，請先按該得獎者旁的「不在場/放棄」）');
@@ -144,10 +160,26 @@ async function startDraw() {
   animate(pz, win, ref.id, pool);
 }
 
+async function startQuickDraw() {
+  const pool = eligible();
+  if (!pool.length) return alert('沒有符合資格的人可抽了');
+  const n = Math.min(Math.max(1, parseInt(count || '1', 10) || 1), pool.length);
+  const win = pick(pool, n).map(t => ({ ticket: t.id, name: t.name, voided: false }));
+  const b = writeBatch(db);
+  let q = quickPrize();
+  if (q) { b.update(ev('prizes', q.id), { quota: (q.quota || 0) + n }); q = { ...q, quota: (q.quota || 0) + n }; }
+  else { const r = doc(evc('prizes')); q = { id: r.id, name: '加碼抽獎', quota: n, order: Date.now(), quick: true }; b.set(r, { name: q.name, quota: n, order: q.order, quick: true }); }
+  const ref = doc(evc('draws'));
+  b.set(ref, { prizeId: q.id, ts: Date.now(), revealed: false, winners: win });
+  b.set(ev('config', 'settings'), { pending: { prizeId: q.id, count: n } }, { merge: true });
+  await b.commit();
+  animate(q, win, ref.id, pool);
+}
+
 function animate(pz, win, drawId, pool) {
   animating = true; showGrid = null; $bar.style.display = 'none';
   const roll = el('div', { class: 'roll' }, '…');
-  $stage.replaceChildren(el('div', { class: 't' }, `抽「${pLabel(pz)}」${win.length} 位`), roll);
+  $stage.replaceChildren(el('div', { class: 't' }, pz.quick ? `抽 ${win.length} 位` : `抽「${pLabel(pz)}」${win.length} 位`), roll);
   const names = pool.map(t => t.name);
   const finish = async () => {
     roll.textContent = win[0].name;
@@ -169,7 +201,7 @@ function animate(pz, win, drawId, pool) {
 }
 function renderGrid() {
   const { pz, win } = showGrid;
-  $stage.replaceChildren(el('div', { class: 't' }, `「${pLabel(pz)}」得主`),
+  $stage.replaceChildren(el('div', { class: 't' }, pz.quick ? '得主' : `「${pLabel(pz)}」得主`),
     el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket)))),
     el('div', { class: 'done' }, el('button', { class: 'b big', onclick: () => { showGrid = null; render(); } }, '繼續')));
   $bar.style.display = 'none';
