@@ -61,6 +61,7 @@ else onAuthStateChanged(auth, async user => {
     ok = isOwner;
     if (!ok) { try { ok = (await getDoc(doc(db, 'admins', mail))).exists(); } catch (_) { ok = false; } }
   }
+  if (ok && started) { location.reload(); return; }   // 被登出後重新登入：重載以重新訂閱資料
   if (ok) { $who.textContent = user.email + (isOwner ? '（擁有者）' : '') + ' '; $who.append(el('button', { class: 'b gray', onclick: () => showTour() }, '❓ 教學'), ' ', el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
   else renderLogin(user);
 });
@@ -229,14 +230,25 @@ function animate(pz, win, drawId, pool) {
   const roll = el('div', { class: 'roll' }, '…');
   $stage.replaceChildren(el('div', { class: 't' }, `🎰 抽「${pLabel(pz)}」${win.length} 位`), roll);
   const names = pool.map(t => t.name);
-  const timer = setInterval(() => { roll.textContent = names[randInt(names.length)]; }, 70);
-  setTimeout(async () => {
-    clearInterval(timer);
+  const finish = async () => {
+    roll.textContent = win[0].name;
+    await new Promise(r => setTimeout(r, 700));
     const grid = el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket))));
     $stage.replaceChildren(el('div', { class: 't' }, `🎉 「${pLabel(pz)}」得主 🎉`), grid);
     try { await reveal(drawId); } catch (e) { console.error(e); }
     $stage.append(el('button', { class: 'b big', onclick: closeStage }, '關閉'));
-  }, 4000);
+  };
+  // 轉盤感：名字由快到慢跳動（約 40ms → 500ms），每跳一次配一聲「答」，最後停在得主
+  let i = 0, elapsed = 0; const total = 5500;
+  (function step() {
+    roll.textContent = names[randInt(names.length)];
+    if (window.__sfx) window.__sfx.tick(i);
+    i++;
+    if (elapsed >= total) return finish();
+    const delay = 40 + Math.pow(elapsed / total, 3) * 460;
+    elapsed += delay;
+    setTimeout(step, delay);
+  })();
 }
 function closeStage() { animating = false; $stage.style.display = 'none'; $stage.replaceChildren(); render(); }
 async function reveal(id) {
