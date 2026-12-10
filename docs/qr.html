@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾牙摸彩｜報到 QR</title>
+<link rel="icon" type="image/svg+xml" href="favicon-qr.svg">
+<link rel="stylesheet" href="theme.css?v=20261211b">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+html,body{height:100%}
+body{overflow:hidden}
+#top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:13px;color:var(--soft);z-index:5}
+#top a{color:var(--soft);text-decoration:none;opacity:.75}
+#top a:hover{opacity:1;text-decoration:underline}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:50px 24px 30px;text-align:center}
+#stage .evn{font-size:clamp(22px,3vw,40px);letter-spacing:6px;color:var(--soft);margin-bottom:8px}
+#stage .pz{font-size:clamp(40px,7vw,88px);font-weight:900;color:var(--gold);line-height:1.15;letter-spacing:4px;text-shadow:0 4px 24px rgba(240,162,10,.45)}
+#qr{background:#fff;padding:clamp(12px,2vh,22px);border-radius:18px;box-shadow:0 0 40px rgba(240,162,10,.55);margin-top:clamp(12px,3vh,28px);line-height:0}
+#qr svg{width:min(52vh,80vw);height:min(52vh,80vw);display:block}
+#stage .sub{font-size:clamp(18px,2.4vw,30px);color:var(--soft);margin-top:clamp(12px,3vh,24px)}
+#stage .url{font-size:14px;color:var(--soft);opacity:.7;margin-top:8px;word-break:break-all}
+</style>
+</head>
+<body>
+<div id="top"><span id="evn"></span><span><a id="back" href="admin.html">回後台</a></span></div>
+<div id="stage"></div>
+<script type="module">
+import { db, configured, eid, ev, el } from './common.js';
+import { doc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const $stage = document.getElementById('stage');
+document.getElementById('back').href = 'admin.html' + (eid ? '?e=' + eid : '');
+let evName = '', settings = {};
+const url = new URL('./?e=' + eid, location.href).href;
+
+function render() {
+  document.getElementById('evn').textContent = evName;
+  if (!configured || !eid) return $stage.replaceChildren(el('div', { class: 'pz' }, '找不到這場尾牙'));
+  const qrBox = el('div', { id: 'qr' });
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qrBox.innerHTML = q.createSvgTag({ cellSize: 8, margin: 0, scalable: true }); } catch (e) { qrBox.textContent = '(QR 載入失敗)'; }
+  const closed = settings.open === false;
+  $stage.replaceChildren(
+    el('div', { class: 'evn' }, evName),
+    el('div', { class: 'pz' }, closed ? '報到已截止' : '掃碼報到'),
+    closed ? null : qrBox,
+    el('div', { class: 'sub' }, closed ? '請洽工作人員' : '用手機相機掃描，輸入姓名與手機末三碼'),
+    closed ? null : el('div', { class: 'url' }, url));
+}
+(async () => {
+  try { const d = await getDoc(doc(db, 'events', eid)); if (d.exists()) evName = d.data().name || ''; } catch (e) { console.warn(e); }
+  render();
+  try { onSnapshot(ev('config', 'settings'), s => { settings = s.exists() ? s.data() : {}; render(); }, console.error); } catch (e) { console.warn(e); }
+})();
+</script>
+</body>
+</html>

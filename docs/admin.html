@@ -104,7 +104,7 @@ const TOURS = {
   ],
   event: [
     { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。' },
-    { tab: '設定', find: () => findCard('報到 QR'), title: '② 讓大家掃碼報到', text: '把亮框裡的 QR Code 投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
+    { tab: '設定', find: () => findCard('報到 QR'), title: '② 開啟報到 QR 畫面', text: '按亮框裡的「開啟報到 QR 畫面」，會開一個只有 QR Code 的全螢幕頁面，投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
     { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
     { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 開啟抽獎畫面', text: '按亮框裡的「開啟抽獎畫面」，會開一個乾淨的全螢幕頁面，在那裡選獎項、按「抽獎」。' },
     { tab: '設定', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
@@ -361,7 +361,9 @@ function viewSettings() {
     await setDoc(doc(db, 'admins', m), { by: userEmail, ts: Date.now() });
     ui.newadmin = ''; render(); alert('已新增。請通知 ' + m + '：用這個 Gmail 登入後台網址就能使用。');
   };
-  return [el('div', { class: 'card center' }, el('h2', null, '報到 QR Code'), qrBox,
+  return [el('div', { class: 'card center' }, el('h2', null, '報到 QR Code'),
+    el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'b big', onclick: () => window.open('qr.html?e=' + eid, '_blank') }, '開啟報到 QR 畫面')),
+    el('div', { class: 'muted' }, '會開一個乾淨的全螢幕頁面，只有 QR Code，適合投影到大螢幕，不會看到後台。'), qrBox,
     el('div', { class: 'muted', style: 'margin-top:8px' }, '大家用手機相機掃這個 QR Code 就能報到。可投影在大螢幕，或截圖貼到群組。'),
     el('div', { style: 'margin-top:6px;word-break:break-all' }, url),
     el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'b gray', onclick: async () => { try { await navigator.clipboard.writeText(url); alert('已複製報到連結'); } catch (_) { prompt('請複製這個連結', url); } } }, '複製報到連結'))),
