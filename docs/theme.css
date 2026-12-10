@@ -39,3 +39,5 @@ th,td{border-bottom:1px solid rgba(255,214,102,.14);padding:7px 8px;text-align:l
 .tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:linear-gradient(135deg,#ffe08a,#ffb300);color:#4a1a00}
 .tag.ex{background:#8d8d8d;color:#fff}
 .center{text-align:center}
+/* 開獎全螢幕畫面：必須完全不透明，否則背景（尚未公布的得主名單）會透出來洩漏結果 */
+#stage{background:radial-gradient(800px 500px at 50% 40%,#5a0a1a,#12040a 75%) !important}
