@@ -26,7 +26,6 @@ service cloud.firestore {
       function settings() { return get(/databases/$(database)/documents/events/$(eid)/config/settings).data; }
 
       match /config/{doc} { allow read: if true; allow write: if isAdmin(); }
-      match /stats/{doc}  { allow read: if true; allow write: if isAdmin(); }
       match /prizes/{id}  { allow read: if true; allow write: if isAdmin(); }
 
       // 已公布的抽獎結果才公開；尚未公布的只有管理者看得到

@@ -40,7 +40,7 @@ import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, coll
 
 const $root = document.getElementById('root'), $who = document.getElementById('who');
 let events = [], badEvent = false, userEmail = '';
-let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], stats = null, admins = [], isOwner = false;
+let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], admins = [], isOwner = false;
 let tab = 'draw', tabAuto = true, started = false, animating = false, search = '';
 const nextStep = (label, to) => el('div', { class: 'row', style: 'justify-content:flex-end' }, el('button', { class: 'b big', onclick: () => { tab = to; render(); window.scrollTo(0, 0); } }, label));
 const busy = new Set(); // 防連點：同一個動作進行中，再按一次不重複執行（連點抽獎會超抽、連點新增會重複建立）
@@ -88,14 +88,10 @@ async function start() {
   if (!s.exists()) await setDoc(sref, { open: true, allowRepeat: false, requireValid: false, pending: null });
   onSnapshot(sref, d => { settings = d.data() || {}; render(); }, console.error);
   onSnapshot(evc('prizes'), q => { prizes = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); if (tabAuto) { tabAuto = false; tab = prizes.length ? 'draw' : 'prizes'; } render(); }, console.error);
-  onSnapshot(evc('tickets'), q => { tickets = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); syncStats(); render(); }, console.error);
+  onSnapshot(evc('tickets'), q => { tickets = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
   onSnapshot(evc('tickets_private'), q => { phones = {}; q.docs.forEach(d => phones[d.id] = d.data().phone3); render(); }, console.error);
   onSnapshot(evc('draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
-  onSnapshot(ev('stats', 'total'), d => { stats = d.data() || null; }, console.error);
 }
-
-let lastN = -1;
-function syncStats() { if (tickets.length !== lastN && !(stats && stats.n === tickets.length)) { lastN = tickets.length; setDoc(ev('stats', 'total'), { n: tickets.length }).catch(console.error); } }
 
 // ---------- 操作教學（聚光燈：背景變暗，亮框指出要按哪裡） ----------
 const findCard = txt => [...document.querySelectorAll('#root .card')].find(c => { const h = c.querySelector('h2'); return h && h.textContent.includes(txt); });
@@ -106,7 +102,7 @@ const TOURS = {
     { find: () => findCard('尾牙場次'), title: '② 建好後從這裡進入', text: '按亮框裡的「進入後台」，就能管理這一場。', skipIf: () => !events.length }
   ],
   event: [
-    { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。編號可以不填。' },
+    { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。' },
     { tab: '設定', find: () => findCard('報到 QR'), title: '② 讓大家掃碼報到', text: '把亮框裡的 QR Code 投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
     { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
     { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 開啟抽獎畫面', text: '按亮框裡的「開啟抽獎畫面」，會開一個乾淨的全螢幕頁面，在那裡選獎項、按「抽獎」。' },
@@ -194,15 +190,14 @@ const bind = (id, def = '') => { const i = el('input', { id, value: ui[id] ?? de
 // ---------- 抽獎 ----------
 function addPrize(...a) { return once('prize', () => addPrizeImpl(...a)); }
 async function addPrizeImpl() {
-  const name = normName(ui.pname), no = normName(ui.pno || ''), quota = parseInt(ui.pquota || '1', 10);
+  const name = normName(ui.pname), quota = parseInt(ui.pquota || '1', 10);
   if (!name || !(quota > 0)) return alert('請輸入獎項名稱與名額');
   const order = prizes.reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
-  await setDoc(doc(evc('prizes')), { name, no, quota, order });
-  ui.pname = ''; ui.pno = ''; ui.pquota = ''; render();
+  await setDoc(doc(evc('prizes')), { name, quota, order });
+  ui.pname = ''; ui.pquota = ''; render();
 }
 const prizeForm = () => el('div', { class: 'row' },
-  Object.assign(bind('pno'), { placeholder: '編號(可空)', style: 'width:100px' }),
-  Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：iPad', style: 'min-width:170px' }),
+  Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：頭獎 iPad', style: 'min-width:170px' }),
   Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:80px' }), '名',
   el('button', { class: 'b', onclick: addPrize }, '新增'));
 async function reveal(id) {
@@ -256,13 +251,12 @@ function viewDraw() {
 function viewPrizes() {
   const upd = (id, patch) => updateDoc(ev('prizes', id), patch);
   return [el('div', { class: 'card' }, el('h2', null, '新增獎項'), prizeForm(),
-    el('div', { class: 'muted' }, '編號可不填。隨時可以新增、加碼名額；抽獎順序依清單順序（可用 ↑↓ 調整）。')),
+    el('div', { class: 'muted' }, '編號直接寫在名稱前面即可（例如「1 iPad」）。隨時可以新增、加碼名額；抽獎順序依清單順序（可用 ↑↓ 調整）。')),
   el('div', { class: 'card' }, el('h2', null, '獎項清單（直接點欄位修改）'),
     prizes.length ? el('table', null,
-      el('tr', null, ['編號', '名稱', '名額', '已抽', ''].map(h => el('th', null, h))),
+      el('tr', null, ['名稱', '名額', '已抽', ''].map(h => el('th', null, h))),
       prizes.map((p, i) => el('tr', null,
-        el('td', null, el('input', { value: p.no || '', style: 'width:80px', placeholder: '—', onchange: e => upd(p.id, { no: normName(e.target.value) }) })),
-        el('td', null, el('input', { value: p.name, style: 'width:100%;min-width:130px', onchange: e => { const n = normName(e.target.value); if (n) upd(p.id, { name: n }); else render(); } })),
+        el('td', null, el('input', { value: pLabel(p), style: 'width:100%;min-width:130px', onchange: e => { const n = normName(e.target.value); if (n) upd(p.id, { name: n, no: '' }); else render(); } })),
         el('td', null,
           el('button', { class: 'b gray', style: 'padding:4px 10px', disabled: p.quota <= 1, onclick: () => upd(p.id, { quota: p.quota - 1 }) }, '−'), ' ',
           el('input', { type: 'number', min: 1, value: p.quota, style: 'width:64px', onchange: e => { const q = parseInt(e.target.value, 10); if (q > 0) upd(p.id, { quota: q }); else render(); } }), ' ',
@@ -380,11 +374,11 @@ function viewSettings() {
   el('div', { class: 'card' }, el('h2', null, '這場尾牙'),
     el('div', { class: 'row' }, Object.assign(bind('rename', evName()), { style: 'min-width:240px' }),
       el('button', { class: 'b gray', onclick: async () => { const n = normName(ui.rename); if (n) await updateDoc(doc(db, 'events', eid), { name: n }); } }, '改名稱'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'lookup', 'prizes', 'valid', 'counter', 'stats', 'config']) await (n === 'lookup' ? delOptional : delCollection)(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'lookup', 'prizes', 'valid', 'counter', 'config']) await (n === 'lookup' ? delOptional : delCollection)(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
   el('div', { class: 'card' }, el('h2', null, '重置'),
     el('div', { class: 'row' },
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await delOptional('lookup'); await set('pending', null); await setDoc(ev('stats', 'total'), { n: 0 }); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await delOptional('lookup'); await set('pending', null); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
 }
 
 // ---------- 主畫面 ----------

@@ -85,7 +85,7 @@ const $app = document.getElementById('app'), $net = document.getElementById('net
 const KEY = 'ld_me_' + eid;                          // 手機本機備份：沒網路也看得到自己的號碼
 let uid = null, me = null, gone = false;
 const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
-let settings = null, prizes = [], draws = [], stats = null, seenWins = null, drawsReady = false;
+let settings = null, prizes = [], draws = [], seenWins = null, drawsReady = false;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const setMe = r => { me = r; try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (_) {} };
 const showNet = () => { $net.style.display = navigator.onLine ? 'none' : 'block'; };
@@ -330,7 +330,6 @@ function init() {
   onSnapshot(ev('config', 'settings'), s => { settings = s.exists() ? s.data() : null; render(); }, console.error);
   onSnapshot(evc('prizes'), s => { prizes = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
   onSnapshot(query(evc('draws'), where('revealed', '==', true)), s => { draws = s.docs.map(d => ({ id: d.id, ...d.data() })); drawsReady = true; render(); }, console.error);
-  onSnapshot(ev('stats', 'total'), s => { stats = s.exists() ? s.data() : null; if (me) render(); }, () => {});
   render();
   (async () => {
     try {
