@@ -48,7 +48,7 @@ th,td{border-bottom:1px solid #ead7bb;padding:6px 8px;text-align:left}
 </head>
 <body>
 <header>
-  <h1>🧧 尾牙摸彩｜主持人</h1>
+  <h1>🎁 尾牙摸彩｜主持人</h1>
   <div class="who" id="who"></div>
 </header>
 <div id="root"></div>
@@ -273,10 +273,11 @@ function viewSettings() {
   return [el('div', { class: 'card center' }, el('h2', null, '報到 QR Code'), qrBox, el('div', { style: 'margin-top:8px;word-break:break-all' }, url)),
   el('div', { class: 'card' }, el('h2', null, '規則'),
     toggle('open', '開放報到', '關閉後新的人不能報到'),
+    el('div', { class: 'row' }, '號碼開頭字母', Object.assign(bind('prefix', settings.prefix || 'A'), { maxLength: 4, style: 'width:80px' }), el('button', { class: 'b gray', onclick: () => set('prefix', normTicket(ui.prefix || 'A').slice(0, 4) || 'A') }, '套用'), el('span', { class: 'muted' }, '報到時自動發號 A001、A002…（改開頭只影響之後的人）')),
     toggle('allowRepeat', '允許重複中獎', '預設關閉：得獎者不再參加後續抽獎'),
     toggle('requireValid', '只接受名單內的券號', `目前匯入 ${valid.size} 張；可防止亂填券號`)),
   el('div', { class: 'card' }, el('h2', null, '有效券號名單（選用）'),
-    el('div', { class: 'muted' }, '貼上券號，用空白/逗號/換行分隔；可用範圍如 A001-A200。'),
+    el('div', { class: 'muted' }, '（自動發號時通常不需要）貼上券號，用空白/逗號/換行分隔；可用範圍如 A001-A200。'),
     Object.assign(el('textarea', { id: 'vtext', value: ui.vtext || '', oninput: e => { ui.vtext = e.target.value; } })),
     el('div', { class: 'row' },
       el('button', { class: 'b', onclick: async () => { const t = expandTokens(ui.vtext || ''); if (!t.length) return alert('沒有可匯入的券號'); await chunked(t, (b, id) => b.set(doc(db, 'valid', id), { ok: true })); ui.vtext = ''; alert(`已匯入 ${t.length} 張`); } }, '匯入'),
@@ -284,7 +285,7 @@ function viewSettings() {
   el('div', { class: 'card' }, el('h2', null, '重置'),
     el('div', { class: 'row' },
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await set('pending', null); await setDoc(doc(db, 'stats', 'total'), { n: 0 }); alert('已清除。獎項與有效券號名單保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await set('pending', null); await setDoc(doc(db, 'stats', 'total'), { n: 0 }); await setDoc(doc(db, 'counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項與有效券號名單保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
 }
 
 // ---------- 主畫面 ----------
