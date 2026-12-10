@@ -1,12 +1,17 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getFirestore, doc, collection } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { firebaseConfig, ADMIN_EMAIL } from './firebase-config.js';
 
 export { ADMIN_EMAIL };
 export const configured = !String(firebaseConfig.apiKey).startsWith('YOUR_');
 export const app = configured ? initializeApp(firebaseConfig) : null;
-export const db = app ? getFirestore(app) : null;
+// 離線快取：網路不穩時仍可讀到上次的資料，寫入會在連線恢復後自動補送
+function openDb() {
+  try { return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+  catch (_) { return getFirestore(app); }
+}
+export const db = app ? openDb() : null;
 export const auth = app ? getAuth(app) : null;
 
 // 場次：網址 ?e=代碼。每一場尾牙的資料都放在 events/{eid}/ 底下，互不干擾
@@ -31,3 +36,53 @@ export function el(tag, props, ...kids) {
   for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
   return e;
 }
+
+// ---------- 音效（Web Audio 即時合成，不需音檔）：抽獎滾動「答答答」、開獎號角、手機中獎歡呼 ----------
+const AC = window.AudioContext || window.webkitAudioContext;
+let actx = null, muted = false;
+try { muted = localStorage.getItem('ld_mute') === '1'; } catch (_) {}
+function ac() { if (!actx && AC) actx = new AC(); if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
+function tone(freq, at, dur, type = 'sine', vol = 0.15) {
+  const c = ac(); if (!c || muted) return;
+  const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const tick = n => tone(520 + (n % 6) * 70, 0, 0.06, 'square', 0.05);
+const fanfare = () => {
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.22, 'triangle', 0.16));
+  [523, 659, 784, 1047].forEach(f => tone(f, 0.5, 0.9, 'sine', 0.1));
+  [1568, 2093, 2637].forEach((f, i) => tone(f, 0.55 + i * 0.12, 0.35, 'sine', 0.05));
+};
+const roll3 = () => [0, 0.09, 0.18].forEach((t, i) => tone(440 + i * 90, t, 0.07, 'square', 0.05));
+
+window.__sfx = { tick, fanfare };
+function initSfx() {
+  document.addEventListener('pointerdown', () => ac(), { passive: true });   // 手機/瀏覽器需先有一次點擊才能出聲
+  const btn = el('button', { title: '音效開關', style: 'position:fixed;right:12px;bottom:12px;z-index:40;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,214,102,.4);background:rgba(20,4,10,.8);color:#ffd666;font-size:20px;cursor:pointer;padding:0' }, muted ? '🔇' : '🔊');
+  btn.onclick = () => { muted = !muted; try { localStorage.setItem('ld_mute', muted ? '1' : '0'); } catch (_) {} btn.textContent = muted ? '🔇' : '🔊'; if (!muted) { ac(); tone(880, 0, 0.12, 'triangle', 0.1); } };
+  document.body.append(btn);
+
+  // 後台：滾動的「答」聲由 admin.html 的 animate() 逐次呼叫 window.__sfx.tick；出現得獎者 → 號角
+  const st = document.getElementById('stage');
+  if (st) {
+    new MutationObserver(() => {
+      const hasRoll = st.querySelector('.roll'), hasGrid = st.querySelector('.grid');
+      if (hasGrid && !st.dataset.f) { st.dataset.f = '1'; fanfare(); }
+      if (!hasRoll && !hasGrid) delete st.dataset.f;
+    }).observe(st, { childList: true, subtree: true });
+  }
+  // 手機：看到「正在抽」→ 短滾動聲；自己中獎 → 歡呼
+  const app = document.getElementById('app');
+  if (app) {
+    let wasWin = false, wasDrawing = false;
+    new MutationObserver(() => {
+      const win = !!app.querySelector('.status.win'), drawing = !!app.querySelector('.drawing');
+      if (drawing && !wasDrawing) roll3();
+      if (win && !wasWin) fanfare();
+      wasWin = win; wasDrawing = drawing;
+    }).observe(app, { childList: true, subtree: true });
+  }
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSfx); else initSfx();
