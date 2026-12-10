@@ -45,9 +45,10 @@ import { doc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.1
 const $stage = document.getElementById('stage');
 document.getElementById('back').href = 'admin.html' + (eid ? '?e=' + eid : '');
 let evName = '', settings = {};
-const url = new URL('./?e=' + eid, location.href).href;
+const longUrl = new URL('./?e=' + eid, location.href).href;
 
 function render() {
+  const url = /^https?:\/\/\S+$/.test(settings.shortUrl || '') ? settings.shortUrl : longUrl;  // 有設短網址就用短網址（QR 更簡單、也方便手打）
   document.getElementById('evn').textContent = evName;
   if (!configured || !eid) return $stage.replaceChildren(el('div', { class: 'pz' }, '找不到這場尾牙'));
   const qrBox = el('div', { id: 'qr' });
@@ -57,7 +58,7 @@ function render() {
     el('div', { class: 'evn' }, evName),
     el('div', { class: 'pz' }, closed ? '報到已截止' : '掃碼報到'),
     closed ? null : qrBox,
-    el('div', { class: 'sub' }, closed ? '請洽工作人員' : '用手機相機掃描，輸入姓名與手機末三碼'),
+    el('div', { class: 'sub' }, closed ? '請洽工作人員' : '用手機相機掃描，輸入姓名與手機末三碼；忘了號碼，再掃一次輸入相同資料就能找回'),
     closed ? null : el('div', { class: 'url' }, url));
 }
 (async () => {

@@ -379,6 +379,8 @@ function viewSettings() {
     el('div', { class: 'muted' }, '會開一個乾淨的全螢幕頁面，只有 QR Code，適合投影到大螢幕，不會看到後台。'), qrBox,
     el('div', { class: 'muted', style: 'margin-top:8px' }, '大家用手機相機掃這個 QR Code 就能報到。可投影在大螢幕，或截圖貼到群組。'),
     el('div', { style: 'margin-top:6px;word-break:break-all' }, url),
+    el('div', { class: 'row', style: 'justify-content:center' }, Object.assign(bind('shorturl', settings.shortUrl || ''), { placeholder: '報到短網址（選填，例如 https://supr.link/xxxxx）', style: 'min-width:260px' }),
+      el('button', { class: 'b', onclick: async () => { const v = String(ui.shorturl ?? settings.shortUrl ?? '').trim(); if (v && !/^https?:\/\/\S+$/.test(v)) return alert('請輸入完整網址，要以 https:// 開頭'); await set('shortUrl', v); alert(v ? '已儲存。QR 畫面會改用這個短網址' : '已清除，QR 畫面改回原本的長網址'); } }, '儲存短網址')),
     el('div', { class: 'row', style: 'justify-content:center' }, el('button', { class: 'b gray', onclick: async () => { try { await navigator.clipboard.writeText(url); alert('已複製報到連結'); } catch (_) { prompt('請複製這個連結', url); } } }, '複製報到連結'))),
   el('div', { class: 'card' }, el('h2', null, '報到與抽獎規則'),
     toggle('open', '開放報到', '取消勾選後，新的人就不能報到了'),
