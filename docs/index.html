@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>尾牙摩彩</title>
+<title>尾牙摸彩</title>
 <style>
 :root{--red:#b3122b;--deep:#7a0a1d;--gold:#ffd666;--cream:#fff7e6}
 *{box-sizing:border-box}
@@ -37,7 +37,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 <body>
 <canvas id="fx"></canvas>
 <div class="wrap">
-  <h1>🎁 尾牙摩彩 🎁</h1>
+  <h1>🎁 尾牙摸彩 🎁</h1>
   <div class="sub">掃碼報到，即時同步抽獎結果</div>
   <div id="app"><div class="small">載入中…</div></div>
 </div>
@@ -48,6 +48,7 @@ import { doc, getDoc, runTransaction, onSnapshot, collection, query, where } fro
 
 const $app = document.getElementById('app');
 let uid = null, me = null;                         // me = {name, ticket}
+const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
 let settings = null, prizes = [], draws = [], stats = null, seenWins = null;
 
 if (!configured) {
@@ -74,12 +75,12 @@ function renderRegister(msg) {
   ph.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   const closed = settings && settings.open === false ? el('div', { class: 'err' }, '目前報到已截止，請洽工作人員') : null;
   $app.replaceChildren(el('div', { class: 'card' },
-    el('div', { style: 'text-align:center;font-weight:700;font-size:18px' }, '輸入姓名與手機末三碼，系統自動發給你摩彩號碼'),
-    input, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示；不需要紙本摩彩券'), err, closed, btn));
+    el('div', { style: 'text-align:center;font-weight:700;font-size:18px' }, '輸入姓名與手機末三碼，系統自動發給你摸彩號碼'),
+    input, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示；不需要紙本摸彩券'), err, closed, btn));
   setTimeout(() => input.focus(), 50);
 }
 
-// 回傳 true 成功；否則回傳要顯示的錯誤文字。摩彩號碼由系統依序發放（交易鎖定，不會重複）
+// 回傳 true 成功；否則回傳要顯示的錯誤文字。摸彩號碼由系統依序發放（交易鎖定，不會重複）
 async function register(name, phone3) {
   if (settings && settings.open === false) return '報到已截止，請洽工作人員';
   const dev = await getDoc(doc(db, 'devices', uid));
@@ -114,14 +115,14 @@ function winnersOf() {
 function renderMain() {
   const winners = winnersOf();
   const pend = settings && settings.pending;
-  const mine = winners.filter(w => w.ticket === me.ticket).map(w => (prizes.find(p => p.id === w.prizeId) || {}).name);
+  const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摩彩號碼'), el('b', { style: 'font-size:34px;color:#b3122b;letter-spacing:2px' }, me.ticket)),
+    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:34px;color:#b3122b;letter-spacing:2px' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
-    kids.push(el('div', { class: 'drawing' }, `🎰 正在抽「${pz ? pz.name : ''}」${pend.count} 位…`));
+    kids.push(el('div', { class: 'drawing' }, `🎰 正在抽「${pLabel(pz)}」${pend.count} 位…`));
   }
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '🎉 恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, '請向工作人員領獎'))
@@ -131,7 +132,7 @@ function renderMain() {
   for (const pz of prizes) {
     const ws = winners.filter(w => w.prizeId === pz.id);
     kids.push(el('div', { class: 'card prize' },
-      el('h3', null, el('span', null, pz.name), el('span', { class: 'cnt' }, `${ws.length}/${pz.quota}`)),
+      el('h3', null, el('span', null, pLabel(pz)), el('span', { class: 'cnt' }, `${ws.length}/${pz.quota}`)),
       ws.length
         ? el('div', { class: 'chips' }, ws.map(w => el('span', { class: 'chip' + (w.ticket === me.ticket ? ' mine' : '') }, label(w.name, w.ticket))))
         : el('div', { class: 'none' }, '尚未開獎')));

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>尾牙摸彩｜主持人</title>
+<title>尾牙摸彩｜後台管理</title>
 <style>
 :root{--red:#b3122b;--deep:#7a0a1d;--gold:#ffd666;--cream:#fff7e6}
 *{box-sizing:border-box}
@@ -48,7 +48,7 @@ th,td{border-bottom:1px solid #ead7bb;padding:6px 8px;text-align:left}
 </head>
 <body>
 <header>
-  <h1>🎁 尾牙摸彩｜主持人</h1>
+  <h1>🎁 尾牙摸彩｜後台管理</h1>
   <div class="who" id="who"></div>
 </header>
 <div id="root"></div>
@@ -57,7 +57,7 @@ th,td{border-bottom:1px solid #ead7bb;padding:6px 8px;text-align:left}
 <script type="module">
 import { db, auth, configured, ADMIN_EMAIL, normTicket, normName, normPhone3, el, label } from './common.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $root = document.getElementById('root'), $who = document.getElementById('who'), $stage = document.getElementById('stage');
 let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], valid = new Set(), stats = null, admins = [], isOwner = false;
@@ -79,9 +79,9 @@ else onAuthStateChanged(auth, async user => {
 
 function renderLogin(user) {
   $who.textContent = '';
-  const msg = user && !user.isAnonymous ? `此帳號（${user.email}）不是主持人帳號` : '';
+  const msg = user && !user.isAnonymous ? `此帳號（${user.email}）不是管理者帳號` : '';
   $root.replaceChildren(el('main', null, el('div', { class: 'card center' },
-    el('h2', null, '主持人登入'),
+    el('h2', null, '後台管理登入'),
     el('div', { class: 'muted', style: 'margin-bottom:12px' }, `只有管理者名單內的 Google 帳號能使用。請用「另一個瀏覽器或無痕視窗」登入，避免影響這支手機自己的報到身分。`),
     el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入'),
     el('div', { style: 'color:#b3122b;margin-top:10px' }, msg))));
@@ -106,7 +106,8 @@ let lastN = -1;
 function syncStats() { if (tickets.length !== lastN && !(stats && stats.n === tickets.length)) { lastN = tickets.length; setDoc(doc(db, 'stats', 'total'), { n: tickets.length }).catch(console.error); } }
 
 // ---------- 小工具 ----------
-const prizeName = id => (prizes.find(p => p.id === id) || {}).name || '(已刪除獎項)';
+const pLabel = p => p ? (p.no ? p.no + ' ' : '') + p.name : '';
+const prizeName = id => pLabel(prizes.find(p => p.id === id)) || '(已刪除獎項)';
 const wonCount = id => draws.filter(d => d.prizeId === id).flatMap(d => d.winners).filter(w => !w.voided).length;
 const usedTickets = () => new Set(draws.flatMap(d => d.winners.map(w => w.ticket)));
 function eligible() { const u = settings.allowRepeat ? new Set() : usedTickets(); return tickets.filter(t => !t.excluded && !u.has(t.id)); }
@@ -117,6 +118,18 @@ async function delCollection(name) { const q = await getDocs(collection(db, name
 const bind = (id, def = '') => { const i = el('input', { id, value: ui[id] ?? def, oninput: e => { ui[id] = e.target.value; } }); return i; };
 
 // ---------- 抽獎 ----------
+async function addPrize() {
+  const name = normName(ui.pname), no = normName(ui.pno || ''), quota = parseInt(ui.pquota || '1', 10);
+  if (!name || !(quota > 0)) return alert('請輸入獎項名稱與名額');
+  const order = prizes.reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
+  await setDoc(doc(collection(db, 'prizes')), { name, no, quota, order });
+  ui.pname = ''; ui.pno = ''; ui.pquota = ''; render();
+}
+const prizeForm = () => el('div', { class: 'row' },
+  Object.assign(bind('pno'), { placeholder: '編號(可空)', style: 'width:100px' }),
+  Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：iPad', style: 'min-width:170px' }),
+  Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:80px' }), '名',
+  el('button', { class: 'b', onclick: addPrize }, '新增'));
 async function startDraw() {
   const pid = ui.prize || (prizes[0] && prizes[0].id); const pz = prizes.find(p => p.id === pid);
   if (!pz) return alert('請先到「獎項」新增獎項');
@@ -138,13 +151,13 @@ async function startDraw() {
 function animate(pz, win, drawId, pool) {
   animating = true; $stage.style.display = 'flex';
   const roll = el('div', { class: 'roll' }, '…');
-  $stage.replaceChildren(el('div', { class: 't' }, `🎰 抽「${pz.name}」${win.length} 位`), roll);
+  $stage.replaceChildren(el('div', { class: 't' }, `🎰 抽「${pLabel(pz)}」${win.length} 位`), roll);
   const names = pool.map(t => t.name);
   const timer = setInterval(() => { roll.textContent = names[randInt(names.length)]; }, 70);
   setTimeout(async () => {
     clearInterval(timer);
     const grid = el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket))));
-    $stage.replaceChildren(el('div', { class: 't' }, `🎉 「${pz.name}」得主 🎉`), grid);
+    $stage.replaceChildren(el('div', { class: 't' }, `🎉 「${pLabel(pz)}」得主 🎉`), grid);
     try { await reveal(drawId); } catch (e) { console.error(e); }
     $stage.append(el('button', { class: 'b big', onclick: closeStage }, '關閉'));
   }, 4000);
@@ -170,20 +183,21 @@ async function voidWinner(d, i) {
 function viewDraw() {
   const pid = ui.prize || (prizes[0] && prizes[0].id);
   const sel = el('select', { id: 'prize', onchange: e => { ui.prize = e.target.value; render(); } },
-    prizes.map(p => el('option', { value: p.id, selected: p.id === pid }, `${p.name}（已 ${wonCount(p.id)}/${p.quota}）`)));
+    prizes.map(p => el('option', { value: p.id, selected: p.id === pid }, `${pLabel(p)}（已 ${wonCount(p.id)}/${p.quota}）`)));
   const out = [];
   out.push(el('div', { class: 'card' },
     el('h2', null, '抽獎'),
     el('div', { class: 'row' }, '獎項', sel, '一次抽', Object.assign(bind('count', '1'), { type: 'number', min: 1, style: 'width:80px' }), '位',
       el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '🎰 開抽')),
-    el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`)));
+    el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`),
+    el('details', { style: 'margin-top:10px', open: !!ui.d1, ontoggle: e => { ui.d1 = e.target.open; } }, el('summary', { style: 'cursor:pointer;font-weight:700' }, '＋ 臨時加碼獎項'), prizeForm())));
   for (const d of draws.filter(d => !d.revealed)) out.push(el('div', { class: 'card pending' },
     el('h2', null, `⏳ 尚未公布：${prizeName(d.prizeId)}`),
     el('div', { class: 'chips' }, d.winners.map(w => el('span', { class: 'chip' }, label(w.name, w.ticket)))),
     el('div', { class: 'row' }, el('button', { class: 'b', onclick: () => reveal(d.id) }, '公布'), el('button', { class: 'b gray', onclick: () => cancelDraw(d.id) }, '取消這次抽獎'))));
   for (const pz of prizes) {
     const ds = draws.filter(d => d.revealed && d.prizeId === pz.id);
-    out.push(el('div', { class: 'card' }, el('h2', null, `${pz.name}　${wonCount(pz.id)}/${pz.quota}`),
+    out.push(el('div', { class: 'card' }, el('h2', null, `${pLabel(pz)}　${wonCount(pz.id)}/${pz.quota}`),
       ds.length ? ds.map(d => el('div', { class: 'chips' },
         d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
           el('button', { onclick: () => voidWinner(d, i) }, w.voided ? '恢復' : '不在場/放棄'))),
@@ -195,25 +209,24 @@ function viewDraw() {
 
 // ---------- 獎項 ----------
 function viewPrizes() {
-  const add = async () => {
-    const name = normName(ui.pname), quota = parseInt(ui.pquota || '1', 10);
-    if (!name || !(quota > 0)) return alert('請輸入獎項名稱與名額');
-    const order = prizes.reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
-    await setDoc(doc(collection(db, 'prizes')), { name, quota, order });
-    ui.pname = ''; ui.pquota = '';
-  };
-  return [el('div', { class: 'card' }, el('h2', null, '新增獎項'),
-    el('div', { class: 'row' }, Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：頭獎 iPad' }), Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:90px', placeholder: '名額' }), el('button', { class: 'b', onclick: add }, '新增')),
-    el('div', { class: 'muted' }, '抽獎順序依新增順序排列（通常由小獎抽到大獎）')),
-  el('div', { class: 'card' }, el('h2', null, '獎項清單'),
-    prizes.length ? el('table', null, prizes.map((p, i) => el('tr', null,
-      el('td', null, p.name), el('td', null, `名額 ${p.quota}　已抽 ${wonCount(p.id)}`),
-      el('td', null,
-        el('button', { class: 'b gray', onclick: async () => { const n = prompt('獎項名稱', p.name); if (n) updateDoc(doc(db, 'prizes', p.id), { name: normName(n) }); } }, '改名'), ' ',
-        el('button', { class: 'b gray', onclick: async () => { const q = parseInt(prompt('名額', p.quota), 10); if (q > 0) updateDoc(doc(db, 'prizes', p.id), { quota: q }); } }, '改名額'), ' ',
-        el('button', { class: 'b gray', disabled: i === 0, onclick: () => swap(i, i - 1) }, '↑'), ' ',
-        el('button', { class: 'b gray', disabled: i === prizes.length - 1, onclick: () => swap(i, i + 1) }, '↓'), ' ',
-        el('button', { class: 'b red', onclick: () => { if (confirm('刪除此獎項？')) deleteDoc(doc(db, 'prizes', p.id)); } }, '刪除'))))) : el('div', { class: 'muted' }, '尚無獎項'))];
+  const upd = (id, patch) => updateDoc(doc(db, 'prizes', id), patch);
+  return [el('div', { class: 'card' }, el('h2', null, '新增獎項'), prizeForm(),
+    el('div', { class: 'muted' }, '編號可不填。隨時可以新增、加碼名額；抽獎順序依清單順序（可用 ↑↓ 調整）。')),
+  el('div', { class: 'card' }, el('h2', null, '獎項清單（直接點欄位修改）'),
+    prizes.length ? el('table', null,
+      el('tr', null, ['編號', '名稱', '名額', '已抽', ''].map(h => el('th', null, h))),
+      prizes.map((p, i) => el('tr', null,
+        el('td', null, el('input', { value: p.no || '', style: 'width:80px', placeholder: '—', onchange: e => upd(p.id, { no: normName(e.target.value) }) })),
+        el('td', null, el('input', { value: p.name, style: 'width:100%;min-width:130px', onchange: e => { const n = normName(e.target.value); if (n) upd(p.id, { name: n }); else render(); } })),
+        el('td', null,
+          el('button', { class: 'b gray', style: 'padding:4px 10px', disabled: p.quota <= 1, onclick: () => upd(p.id, { quota: p.quota - 1 }) }, '−'), ' ',
+          el('input', { type: 'number', min: 1, value: p.quota, style: 'width:64px', onchange: e => { const q = parseInt(e.target.value, 10); if (q > 0) upd(p.id, { quota: q }); else render(); } }), ' ',
+          el('button', { class: 'b', style: 'padding:4px 10px', onclick: () => upd(p.id, { quota: p.quota + 1 }) }, '＋加碼')),
+        el('td', null, String(wonCount(p.id))),
+        el('td', null,
+          el('button', { class: 'b gray', disabled: i === 0, onclick: () => swap(i, i - 1) }, '↑'), ' ',
+          el('button', { class: 'b gray', disabled: i === prizes.length - 1, onclick: () => swap(i, i + 1) }, '↓'), ' ',
+          el('button', { class: 'b red', onclick: () => { if (confirm('刪除「' + pLabel(p) + '」？')) deleteDoc(doc(db, 'prizes', p.id)); } }, '刪除'))))) : el('div', { class: 'muted' }, '尚無獎項'))];
 }
 async function swap(i, j) { const a = prizes[i], b = prizes[j], w = writeBatch(db); w.update(doc(db, 'prizes', a.id), { order: b.order }); w.update(doc(db, 'prizes', b.id), { order: a.order }); await w.commit(); }
 
@@ -234,29 +247,53 @@ async function removeTicket(t) {
   if (t.uid && t.uid !== 'manual') b.delete(doc(db, 'devices', t.uid));
   await b.commit();
 }
-async function addManual() {
-  const name = normName(ui.mname), ticket = normTicket(ui.mticket), phone3 = normPhone3(ui.mphone) || '000';
-  if (!name || !ticket) return alert('請輸入姓名與券號');
-  if (tickets.some(t => t.id === ticket)) return alert('券號已存在');
-  const b = writeBatch(db);
-  b.set(doc(db, 'tickets', ticket), { name, ticket, uid: 'manual', ts: Date.now(), excluded: false });
-  b.set(doc(db, 'tickets_private', ticket), { phone3: phone3.slice(-3), uid: 'manual' });
-  await b.commit(); ui.mname = ''; ui.mticket = ''; ui.mphone = ''; render();
+async function issueTickets(items) {
+  const prefix = (settings.prefix || 'A').toUpperCase();
+  const made = [];
+  for (let k = 0; k < items.length; k += 150) {
+    const part = items.slice(k, k + 150);
+    await runTransaction(db, async tx => {
+      const cref = doc(db, 'counter', 'next'), c = await tx.get(cref);
+      let n = c.exists() ? (c.data().n || 0) : 0, last = '';
+      const base = Date.now();
+      part.forEach((it, idx) => {
+        n += 1; last = prefix + String(n).padStart(3, '0');
+        tx.set(doc(db, 'tickets', last), { name: it.name, ticket: last, uid: 'manual', ts: base + idx, excluded: false });
+        tx.set(doc(db, 'tickets_private', last), { phone3: it.phone3 || '000', uid: 'manual' });
+        made.push(last);
+      });
+      tx.set(cref, { n, last });
+    });
+  }
+  return made;
+}
+async function addPeople() {
+  const items = String(ui.mnames || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
+    const t = l.split(/[\s,，]+/); let phone3 = '';
+    if (t.length > 1 && /^\d{3}$/.test(t[t.length - 1])) phone3 = t.pop();
+    return { name: normName(t.join(' ')), phone3 };
+  }).filter(x => x.name);
+  if (!items.length) return alert('請輸入姓名（一行一人）');
+  const made = await issueTickets(items);
+  ui.mnames = ''; render();
+  alert(`已新增 ${made.length} 人，號碼 ${made[0]}${made.length > 1 ? ' ～ ' + made[made.length - 1] : ''}`);
 }
 function viewPeople() {
   const q = search.trim().toUpperCase();
   const list = tickets.filter(t => !q || t.id.includes(q) || t.name.toUpperCase().includes(q));
   const won = new Map(); draws.filter(d => d.revealed).forEach(d => d.winners.forEach(w => { if (!w.voided) won.set(w.ticket, (won.get(w.ticket) || []).concat(prizeName(d.prizeId))); }));
   return [el('div', { class: 'card' }, el('h2', null, `報到名單（${tickets.length} 人）`),
-    el('div', { class: 'row' }, el('input', { id: 'search', placeholder: '搜尋姓名或券號', value: search, oninput: e => { search = e.target.value; render(); } }), el('button', { class: 'b gray', onclick: exportCsv }, '匯出 CSV')),
-    el('table', null, el('tr', null, ['券號', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
+    el('div', { class: 'row' }, el('input', { id: 'search', placeholder: '搜尋姓名或號碼', value: search, oninput: e => { search = e.target.value; render(); } }), el('button', { class: 'b gray', onclick: exportCsv }, '匯出 CSV')),
+    el('table', null, el('tr', null, ['號碼', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
       list.map(t => el('tr', null, el('td', null, t.id), el('td', null, t.name), el('td', null, phones[t.id] || ''),
         el('td', null, won.has(t.id) ? el('span', { class: 'tag' }, '🎁 ' + won.get(t.id).join('、')) : '', t.excluded ? el('span', { class: 'tag ex' }, '已排除') : ''),
         el('td', null,
           el('button', { class: 'b gray', onclick: () => updateDoc(doc(db, 'tickets', t.id), { excluded: !t.excluded }) }, t.excluded ? '恢復資格' : '排除'), ' ',
           el('button', { class: 'b red', onclick: () => removeTicket(t) }, '移除')))))),
-  el('div', { class: 'card' }, el('h2', null, '現場補登'),
-    el('div', { class: 'row' }, Object.assign(bind('mname'), { placeholder: '姓名' }), Object.assign(bind('mticket'), { placeholder: '券號' }), Object.assign(bind('mphone'), { placeholder: '末三碼(可空)', style: 'width:110px' }), el('button', { class: 'b', onclick: addManual }, '新增')))];
+  el('div', { class: 'card' }, el('h2', null, '新增人員（補登／加人）'),
+    el('div', { class: 'muted' }, '一行一位，系統自動發號。沒手機的長輩也可以在這裡幫他登記。'),
+    Object.assign(el('textarea', { id: 'mnames', placeholder: '王小明\n李大華\n張三', value: ui.mnames || '', oninput: e => { ui.mnames = e.target.value; } })),
+    el('div', { class: 'row' }, el('button', { class: 'b', onclick: addPeople }, '新增')))];
 }
 
 // ---------- 設定 ----------
@@ -281,17 +318,18 @@ function viewSettings() {
   return [el('div', { class: 'card center' }, el('h2', null, '報到 QR Code'), qrBox, el('div', { style: 'margin-top:8px;word-break:break-all' }, url)),
   el('div', { class: 'card' }, el('h2', null, '規則'),
     toggle('open', '開放報到', '關閉後新的人不能報到'),
-    el('div', { class: 'row' }, '號碼開頭字母', Object.assign(bind('prefix', settings.prefix || 'A'), { maxLength: 4, style: 'width:80px' }), el('button', { class: 'b gray', onclick: () => set('prefix', normTicket(ui.prefix || 'A').slice(0, 4) || 'A') }, '套用'), el('span', { class: 'muted' }, '報到時自動發號 A001、A002…（改開頭只影響之後的人）')),
     toggle('allowRepeat', '允許重複中獎', '預設關閉：得獎者不再參加後續抽獎'),
-    toggle('requireValid', '只接受名單內的券號', `目前匯入 ${valid.size} 張；可防止亂填券號`)),
-  el('div', { class: 'card' }, el('h2', null, '有效券號名單（選用）'),
+    el('details', { style: 'margin-top:8px', open: !!ui.d2, ontoggle: e => { ui.d2 = e.target.open; } }, el('summary', { style: 'cursor:pointer;color:#8a5a3a' }, '進階設定（一般不用動）'),
+    el('div', { class: 'row' }, '號碼開頭字母', Object.assign(bind('prefix', settings.prefix || 'A'), { maxLength: 4, style: 'width:80px' }), el('button', { class: 'b gray', onclick: () => set('prefix', normTicket(ui.prefix || 'A').slice(0, 4) || 'A') }, '套用'), el('span', { class: 'muted' }, '報到時自動發號 A001、A002…（改開頭只影響之後的人）')),
+    toggle('requireValid', '只接受名單內的券號', `目前匯入 ${valid.size} 張；自動發號時用不到`),
+    el('div', { style: 'margin-top:8px;font-weight:700' }, '有效券號名單（選用）'),
     el('div', { class: 'muted' }, '（自動發號時通常不需要）貼上券號，用空白/逗號/換行分隔；可用範圍如 A001-A200。'),
     Object.assign(el('textarea', { id: 'vtext', value: ui.vtext || '', oninput: e => { ui.vtext = e.target.value; } })),
     el('div', { class: 'row' },
       el('button', { class: 'b', onclick: async () => { const t = expandTokens(ui.vtext || ''); if (!t.length) return alert('沒有可匯入的券號'); await chunked(t, (b, id) => b.set(doc(db, 'valid', id), { ok: true })); ui.vtext = ''; alert(`已匯入 ${t.length} 張`); } }, '匯入'),
-      el('button', { class: 'b gray', onclick: async () => { if (confirm('清空有效券號名單？')) { await delCollection('valid'); await set('requireValid', false); } } }, '清空名單'))),
+      el('button', { class: 'b gray', onclick: async () => { if (confirm('清空有效券號名單？')) { await delCollection('valid'); await set('requireValid', false); } } }, '清空名單')))),
   el('div', { class: 'card' }, el('h2', null, '管理者（Google 帳號白名單）'),
-    el('div', { class: 'muted' }, `擁有者：${ADMIN_EMAIL}。名單內的帳號可登入主持人頁；只有擁有者能增減。`),
+    el('div', { class: 'muted' }, `擁有者：${ADMIN_EMAIL}。名單內的帳號都可登入後台；只有擁有者能增減。`),
     el('div', { class: 'chips' }, admins.length ? admins.map(m => el('span', { class: 'chip' }, m, isOwner ? el('button', { onclick: () => { if (confirm('移除 ' + m + '？')) deleteDoc(doc(db, 'admins', m)); } }, '移除') : null)) : el('span', { class: 'muted' }, '（目前只有擁有者）')),
     isOwner ? el('div', { class: 'row' }, Object.assign(bind('newadmin'), { placeholder: '新增管理者 Gmail', style: 'min-width:240px' }), el('button', { class: 'b', onclick: async () => { const m = String(ui.newadmin || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) return alert('請輸入正確的 Email'); await setDoc(doc(db, 'admins', m), { by: ADMIN_EMAIL, ts: Date.now() }); ui.newadmin = ''; render(); } }, '新增')) : null),
   el('div', { class: 'card' }, el('h2', null, '重置'),
