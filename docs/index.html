@@ -44,7 +44,7 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 <script type="module">
 import { db, auth, configured, normTicket, normName, normPhone3, el, label } from './common.js';
 import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { doc, getDoc, writeBatch, onSnapshot, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { doc, getDoc, runTransaction, onSnapshot, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $app = document.getElementById('app');
 let uid = null, me = null;                         // me = {name, ticket}
@@ -56,60 +56,51 @@ if (!configured) {
 
 function renderRegister(msg) {
   const input = el('input', { placeholder: '姓名', maxLength: 20, autocomplete: 'name' });
-  const tk = el('input', { placeholder: '摩彩券編號（券上的號碼）', maxLength: 16, autocapitalize: 'characters', autocomplete: 'off' });
   const ph = el('input', { placeholder: '手機末三碼', maxLength: 3, inputMode: 'numeric', autocomplete: 'off' });
   const err = el('div', { class: 'err' }, msg || '');
   const btn = el('button', { onclick: submit }, '報到');
   async function submit() {
-    const name = normName(input.value), ticket = normTicket(tk.value), phone3 = normPhone3(ph.value);
+    const name = normName(input.value), phone3 = normPhone3(ph.value);
     if (!name) return (err.textContent = '請輸入姓名');
-    if (!ticket) return (err.textContent = '請輸入摩彩券編號（英數字）');
     if (phone3.length !== 3) return (err.textContent = '請輸入手機末三碼（3 位數字）');
     btn.disabled = true; err.textContent = '';
     try {
-      const r = await register(name, ticket, phone3);
+      const r = await register(name, phone3);
       if (r !== true) { err.textContent = r; btn.disabled = false; return; }
       render();
     } catch (e) { console.error(e); err.textContent = '連線失敗，請再試一次'; btn.disabled = false; }
   }
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') tk.focus(); });
-  tk.addEventListener('keydown', e => { if (e.key === 'Enter') ph.focus(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') ph.focus(); });
   ph.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   const closed = settings && settings.open === false ? el('div', { class: 'err' }, '目前報到已截止，請洽工作人員') : null;
   $app.replaceChildren(el('div', { class: 'card' },
-    el('div', { style: 'text-align:center;font-weight:700;font-size:18px' }, '輸入姓名、券號與手機末三碼完成報到'),
-    input, tk, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示'), err, closed, btn));
+    el('div', { style: 'text-align:center;font-weight:700;font-size:18px' }, '輸入姓名與手機末三碼，系統自動發給你摩彩號碼'),
+    input, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示；不需要紙本摩彩券'), err, closed, btn));
   setTimeout(() => input.focus(), 50);
 }
 
-// 回傳 true 成功；否則回傳要顯示的錯誤文字
-async function register(name, ticket, phone3) {
+// 回傳 true 成功；否則回傳要顯示的錯誤文字。摩彩號碼由系統依序發放（交易鎖定，不會重複）
+async function register(name, phone3) {
   if (settings && settings.open === false) return '報到已截止，請洽工作人員';
-  // 1) 這支手機報到過了嗎？
   const dev = await getDoc(doc(db, 'devices', uid));
   if (dev.exists()) return '這支手機已經報到過了（一支手機只能報到一次）。若填錯或有特殊情況，請洽工作人員';
-  // 2) 券號被登記了嗎？（別人的券號會因權限規則讀取失敗）
+  const prefix = normTicket((settings && settings.prefix) || 'A').slice(0, 4), width = 3;
+  const cref = doc(db, 'counter', 'next');
   try {
-    const t = await getDoc(doc(db, 'tickets', ticket));
-    if (t.exists()) { me = { name: t.data().name, ticket }; return true; } // 其實是自己的
+    me = await runTransaction(db, async tx => {
+      const c = await tx.get(cref);
+      const n = (c.exists() ? c.data().n : 0) + 1;
+      const ticket = prefix + String(n).padStart(width, '0'), ts = Date.now();
+      tx.set(cref, { n, last: ticket });
+      tx.set(doc(db, 'tickets', ticket), { name, ticket, uid, ts, excluded: false });
+      tx.set(doc(db, 'tickets_private', ticket), { phone3, uid });
+      tx.set(doc(db, 'devices', uid), { ticket, ts });
+      return { name, ticket };
+    });
   } catch (e) {
-    if (e.code === 'permission-denied') return '此券號已被登記。若是你本人，請洽工作人員協助';
+    if (e.code === 'permission-denied') return '報到失敗：可能報到已截止或這支手機已報到。請洽工作人員';
     throw e;
   }
-  // 3) 券號有效嗎？（主持人若有匯入券號清單才檢查）
-  if (settings && settings.requireValid) {
-    try { const v = await getDoc(doc(db, 'valid', ticket)); if (!v.exists()) return '查無此券號，請確認券上的編號'; } catch (_) {}
-  }
-  // 4) 一次寫入三份資料，規則會檢查缺一不可
-  const b = writeBatch(db), ts = Date.now();
-  b.set(doc(db, 'tickets', ticket), { name, ticket, uid, ts, excluded: false });
-  b.set(doc(db, 'tickets_private', ticket), { phone3, uid });
-  b.set(doc(db, 'devices', uid), { ticket, ts });
-  try { await b.commit(); } catch (e) {
-    if (e.code === 'permission-denied') return '報到失敗：可能是券號已被登記、報到已截止，或券號不在名單內。請洽工作人員';
-    throw e;
-  }
-  me = { name, ticket };
   return true;
 }
 
@@ -126,7 +117,7 @@ function renderMain() {
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => (prizes.find(p => p.id === w.prizeId) || {}).name);
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), el('span', { style: 'font-size:13px;opacity:.7' }, ` (${me.ticket})`), ' 已報到 ✓'),
+    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摩彩號碼'), el('b', { style: 'font-size:34px;color:#b3122b;letter-spacing:2px' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);

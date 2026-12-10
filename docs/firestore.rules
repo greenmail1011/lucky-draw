@@ -22,6 +22,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 發號計數器：使用者只能「加 1」，且必須同一批建立自己的券號
+    match /counter/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last']) && request.resource.data.n == 1
+        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
+      allow update: if signedIn() && request.resource.data.keys().hasOnly(['n', 'last'])
+        && request.resource.data.n == resource.data.n + 1
+        && getAfter(/databases/$(database)/documents/tickets/$(request.resource.data.last)).data.uid == request.auth.uid;
+    }
+
     // 有效券號白名單（可選）：登入者可查有沒有，只有主持人能改
     match /valid/{ticket} { allow read: if signedIn(); allow write: if isAdmin(); }
 
@@ -41,6 +52,8 @@ service cloud.firestore {
         && request.resource.data.ts is number
         && request.resource.data.excluded == false
         && settings().open == true
+        // 號碼必須由系統計數器發放（同一批寫入遞增 counter/next 且 last 等於此券號）
+        && getAfter(/databases/$(database)/documents/counter/next).data.last == ticket
         && (settings().requireValid != true || exists(/databases/$(database)/documents/valid/$(ticket)))
         // 同一批寫入必須同時建立「裝置紀錄」與「末三碼」，缺一不可
         && existsAfter(/databases/$(database)/documents/devices/$(request.auth.uid))
