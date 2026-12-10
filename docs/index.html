@@ -248,7 +248,7 @@ const UA = navigator.userAgent || '';
 const isIOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/i.test(UA);
 const isInApp = /Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger|KAKAOTALK|Messenger|Twitter/i.test(UA);
-function showImageOverlay(url, ticket, note) {
+function showImageOverlay(url, ticket, note, blob) {
   const close = () => { ov.remove(); URL.revokeObjectURL(url); };
   const hint = isIOS ? '長按下面的圖片，選「加入照片」或「儲存圖片」' : '長按下面的圖片，選「下載圖片」或「儲存圖片」';
   const ov = el('div', { class: 'imgov', onclick: e => { if (e.target === ov) close(); } },
@@ -256,7 +256,8 @@ function showImageOverlay(url, ticket, note) {
       note ? el('div', { class: 'imgnote' }, note) : null,
       el('div', { class: 'imghint' }, hint),
       el('img', { src: url, alt: '摸彩券 ' + ticket }),
-      !isIOS ? el('a', { class: 'imgdl', href: url, download: `摸彩券-${ticket}.png` }, '或點這裡下載圖片') : null,
+      el('a', { class: 'imgdl', href: url, download: `摸彩券-${ticket}.png` }, isIOS ? '或點這裡下載到「檔案」' : '或點這裡下載圖片'),
+      (isIOS && blob && navigator.canShare) ? el('a', { class: 'imgdl', href: '#', onclick: async e => { e.preventDefault(); try { await navigator.share({ files: [new File([blob], `摸彩券-${ticket}.png`, { type: 'image/png' })], title: '摸彩券 ' + ticket }); } catch (_) {} } }, '或用分享選單儲存') : null,
       el('button', { onclick: close }, '關閉')));
   document.body.append(ov);
 }
@@ -271,7 +272,7 @@ async function saveTicketImage(btn) {
     // 1) App 內建瀏覽器（LINE 等）：分享與下載常失效，直接顯示圖片請使用者長按儲存
     if (isInApp) return showImageOverlay(url, me.ticket, '你正在 App 內開啟網頁，請長按圖片儲存；也可以右上角選「用瀏覽器開啟」');
     // 2) iPhone／iPad：網頁無法直接寫入相簿；不用系統分享選單，改顯示圖片，長按選「加入照片」
-    if (isIOS) return showImageOverlay(url, me.ticket);
+    if (isIOS) return showImageOverlay(url, me.ticket, '', blob);
     // 3) Android 與電腦：直接下載（會出現在相簿或「下載」資料夾），同時顯示圖片當備援
     const a = el('a', { href: url, download: fname, style: 'display:none' }); document.body.append(a); a.click(); a.remove();
     if (isAndroid) return showImageOverlay(url, me.ticket, '已開始下載圖片，可到「相簿」或「下載」查看。若沒有出現，請照下面方式儲存');
