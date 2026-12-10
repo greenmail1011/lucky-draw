@@ -112,7 +112,7 @@ async function register(name, phone3) {
   try { if (await recoverMine()) return true; } catch (_) {}
   const prefix = String((settings && settings.prefix) || 'A').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'A', width = 3;
   const cref = ev('counter', 'next');
-  for (let k = 0; k < 8; k++) {
+  for (let k = 0; k < 14; k++) {
     try {
       const r = await runTransaction(db, async tx => {
         const c = await tx.get(cref);
@@ -127,8 +127,9 @@ async function register(name, phone3) {
       setMe(r); return true;
     } catch (e) {
       try { if (await recoverMine()) return true; } catch (_) {}
-      if (e.code === 'permission-denied') return '報到失敗：可能報到已截止，請洽工作人員';
-      await sleep(250 + Math.random() * 700 * (k + 1));
+      // 大量同時報到搶同一個計數器時，Firestore 也可能回 permission-denied（規則比對到被別人搶先更新的舊計數）；只有確定已截止才放棄，否則重試
+      if (e.code === 'permission-denied' && settings && settings.open === false) return '報到已截止，請洽工作人員';
+      await sleep(250 + Math.random() * 500 * Math.min(k + 1, 6));
     }
   }
   return '網路不穩或同時報到的人較多，請稍等幾秒後再按一次「報到」（不會重複發號）';
