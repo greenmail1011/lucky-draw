@@ -278,6 +278,9 @@ function viewDraw() {
     el('div', { class: 'row' }, '獎項', sel, '一次抽', Object.assign(bind('count', '1'), { type: 'number', min: 1, style: 'width:80px' }), '位',
       el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '🎰 開抽')),
     el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`),
+    el('div', { style: 'margin-top:10px' }, el('b', null, '最新報到'),
+      tickets.length ? el('div', { class: 'chips' }, tickets.slice(-10).reverse().map((t, i) => el('span', { class: 'chip' }, `第 ${tickets.length - i} 位　${t.id}　${t.name}`)))
+        : el('div', { class: 'muted' }, '還沒有人報到')),
     el('details', { style: 'margin-top:10px', open: !!ui.d1, ontoggle: e => { ui.d1 = e.target.open; } }, el('summary', { style: 'cursor:pointer;font-weight:700' }, '＋ 臨時加碼獎項'), prizeForm())));
   for (const d of draws.filter(d => !d.revealed)) out.push(el('div', { class: 'card pending' },
     el('h2', null, `⏳ 尚未公布：${prizeName(d.prizeId)}`),
@@ -320,10 +323,10 @@ async function swap(i, j) { const a = prizes[i], b = prizes[j], w = writeBatch(d
 
 // ---------- 名單 ----------
 function exportCsv() {
-  const rows = [['券號', '姓名', '手機末三碼', '狀態', '得獎']];
-  for (const t of tickets) {
+  const rows = [['序', '券號', '姓名', '手機末三碼', '狀態', '得獎']];
+  for (const [i, t] of tickets.entries()) {
     const ws = draws.filter(d => d.revealed).flatMap(d => d.winners.filter(w => w.ticket === t.id && !w.voided).map(() => prizeName(d.prizeId)));
-    rows.push([t.id, t.name, phones[t.id] || '', t.excluded ? '排除' : '', ws.join('、')]);
+    rows.push([i + 1, t.id, t.name, phones[t.id] || '', t.excluded ? '排除' : '', ws.join('、')]);
   }
   const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: '尾牙摸彩名單.csv' }); a.click();
@@ -369,11 +372,12 @@ async function addPeople() {
 function viewPeople() {
   const q = search.trim().toUpperCase();
   const list = tickets.filter(t => !q || t.id.includes(q) || t.name.toUpperCase().includes(q));
+  const seq = new Map(tickets.map((t, i) => [t.id, i + 1]));
   const won = new Map(); draws.filter(d => d.revealed).forEach(d => d.winners.forEach(w => { if (!w.voided) won.set(w.ticket, (won.get(w.ticket) || []).concat(prizeName(d.prizeId))); }));
   return [el('div', { class: 'card' }, el('h2', null, `報到名單（${tickets.length} 人）`),
     el('div', { class: 'row' }, el('input', { id: 'search', placeholder: '搜尋姓名或號碼', value: search, oninput: e => { search = e.target.value; render(); } }), el('button', { class: 'b gray', onclick: exportCsv }, '匯出 CSV')),
-    el('table', null, el('tr', null, ['號碼', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
-      list.map(t => el('tr', null, el('td', null, t.id), el('td', null, t.name), el('td', null, phones[t.id] || ''),
+    el('table', null, el('tr', null, ['序', '號碼', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
+      list.map(t => el('tr', null, el('td', null, seq.get(t.id)), el('td', null, t.id), el('td', null, t.name), el('td', null, phones[t.id] || ''),
         el('td', null, won.has(t.id) ? el('span', { class: 'tag' }, '🎁 ' + won.get(t.id).join('、')) : '', t.excluded ? el('span', { class: 'tag ex' }, '已排除') : ''),
         el('td', null,
           el('button', { class: 'b gray', onclick: () => updateDoc(ev('tickets', t.id), { excluded: !t.excluded }) }, t.excluded ? '恢復資格' : '排除'), ' ',
