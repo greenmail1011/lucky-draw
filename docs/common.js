@@ -23,6 +23,12 @@ export const evc = (...p) => collection(db, 'events', eid, ...p);
 export const normTicket = t => String(t || '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 export const normName = n => String(n || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 20);
 export const normPhone3 = t => String(t || '').normalize('NFKC').replace(/\D/g, '');
+// 「忘記序號」查詢用：姓名＋末三碼雜湊成查詢鍵（lookup 文件 ID）。只能用完全正確的姓名與末三碼取得，無法列出名單
+export async function lookupKey(name, phone3) {
+  const d = new TextEncoder().encode(normName(name).toLowerCase() + '|' + normPhone3(phone3));
+  const h = await crypto.subtle.digest('SHA-256', d);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 export const label = (name, ticket) => (ticket ? `${name}（${ticket}）` : name);
 
 export function el(tag, props, ...kids) {

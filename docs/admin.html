@@ -42,7 +42,7 @@ main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
 <div id="tour"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script type="module">
-import { db, auth, configured, eid, ev, evc, ADMIN_EMAIL, normTicket, normName, normPhone3, el, label } from './common.js';
+import { db, auth, configured, eid, ev, evc, ADMIN_EMAIL, normTicket, normName, normPhone3, el, label, lookupKey } from './common.js';
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -335,6 +335,7 @@ async function removeTicket(t) {
   if (!confirm(`移除 ${label(t.name, t.id)}？（可重新報到）`)) return;
   const b = writeBatch(db);
   b.delete(ev('tickets', t.id)); b.delete(ev('tickets_private', t.id));
+  try { if (phones[t.id]) b.delete(ev('lookup', await lookupKey(t.name, phones[t.id]))); } catch (_) {}
   if (t.uid && t.uid !== 'manual') b.delete(ev('devices', t.uid));
   await b.commit();
 }
@@ -356,6 +357,15 @@ async function issueTickets(items) {
       tx.set(cref, { n, last });
     });
   }
+  // 補登的人也能用「忘記序號」查詢（失敗不影響補登）
+  try {
+    const rows = made.map((tk, i) => [tk, items[i]]);
+    for (let k = 0; k < rows.length; k += 400) {
+      const b = writeBatch(db);
+      for (const [tk, it] of rows.slice(k, k + 400)) b.set(ev('lookup', await lookupKey(it.name, it.phone3 || '000')), { ticket: tk, name: it.name, uid: 'manual' });
+      await b.commit();
+    }
+  } catch (e) { console.warn('lookup', e); }
   return made;
 }
 async function addPeople() {
@@ -415,11 +425,11 @@ function viewSettings() {
   el('div', { class: 'card' }, el('h2', null, '這場尾牙'),
     el('div', { class: 'row' }, Object.assign(bind('rename', evName()), { style: 'min-width:240px' }),
       el('button', { class: 'b gray', onclick: async () => { const n = normName(ui.rename); if (n) await updateDoc(doc(db, 'events', eid), { name: n }); } }, '改名稱'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'prizes', 'valid', 'counter', 'stats', 'config']) await delCollection(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'lookup', 'prizes', 'valid', 'counter', 'stats', 'config']) await delCollection(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
   el('div', { class: 'card' }, el('h2', null, '重置'),
     el('div', { class: 'row' },
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await set('pending', null); await setDoc(ev('stats', 'total'), { n: 0 }); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await delCollection('lookup'); await set('pending', null); await setDoc(ev('stats', 'total'), { n: 0 }); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
 }
 
 // ---------- 主畫面 ----------

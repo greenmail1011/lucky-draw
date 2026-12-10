@@ -35,6 +35,37 @@ button:disabled{opacity:.5}
 .small{text-align:center;font-size:13px;color:var(--soft);margin:14px 0}
 #net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#a31d52;color:#fff;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(255,111,165,.2)}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+/* 仿真紙本抽獎券：主券 + 撕線存根，兩側撕線處有缺口，內有印刷邊框與條碼 */
+.tk{position:relative;margin:16px 0 8px;filter:drop-shadow(0 10px 18px rgba(156,28,79,.28));animation:tkin .6s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes tkin{from{transform:translateY(-14px) rotate(-1.2deg);opacity:0}to{transform:none;opacity:1}}
+.tk-in{position:relative;display:flex;min-height:210px;border-radius:12px;color:#3a1626;
+  background:
+    repeating-linear-gradient(45deg,rgba(214,51,108,.045) 0 2px,transparent 2px 9px),
+    linear-gradient(135deg,#fffefb,#fff3f7 60%,#ffe9f1);
+  --sw:88px;
+  -webkit-mask:radial-gradient(circle 10px at calc(100% - var(--sw)) 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--sw)) 100%,transparent 97%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 10px at calc(100% - var(--sw)) 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--sw)) 100%,transparent 97%,#000) bottom/100% 51% no-repeat}
+.tk-in::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(194,37,92,.65);border-radius:8px;pointer-events:none}
+.tk-in::after{content:"";position:absolute;top:14px;bottom:14px;right:var(--sw);border-left:2px dashed rgba(194,37,92,.55)}
+.tk-main{flex:1;min-width:0;padding:18px 14px 16px 20px;display:flex;flex-direction:column;gap:6px}
+.tk-top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:2px;color:#9c1c4f;font-weight:700}
+.tk-ev{font-size:15px;font-weight:700;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-no{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+.tk-no small{font-size:12px;font-weight:700;color:#9c1c4f;letter-spacing:1px}
+.tk-no b{font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:clamp(34px,11.5vw,50px);line-height:1;font-weight:800;letter-spacing:2px;color:#c2255c;text-shadow:1px 1px 0 rgba(156,28,79,.18)}
+.tk-name{font-size:16px;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid rgba(58,22,38,.35);padding-bottom:3px}
+.tk-name small{font-size:11px;color:#6e3a52;letter-spacing:2px}
+.tk-name b{font-size:19px;letter-spacing:2px}
+.tk-bar{display:flex;align-items:stretch;height:30px;gap:0;margin-top:2px}
+.tk-bar i{display:block;background:#3a1626;margin-right:2px}
+.tk-fine{font-size:10.5px;color:#6e3a52;letter-spacing:1px}
+.tk-stub{width:var(--sw);flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px 14px 10px;text-align:center}
+.tk-stub small{font-size:10px;letter-spacing:2px;color:#9c1c4f;font-weight:700}
+.tk-stub b{writing-mode:vertical-rl;font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:26px;font-weight:800;letter-spacing:3px;color:#c2255c}
+.tk-stamp{position:absolute;right:calc(var(--sw) + 12px);bottom:44px;border:2px solid rgba(194,37,92,.55);color:rgba(194,37,92,.6);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:3px;transform:rotate(-9deg);pointer-events:none}
+.tk-count{text-align:center;font-size:13px;color:var(--soft);margin:2px 0 10px}
+.linkbtn{background:none!important;box-shadow:none!important;color:#c2255c;text-decoration:underline;font-size:16px;letter-spacing:0;padding:10px;margin-top:6px;font-weight:600}
+@media (max-width:400px){.tk-stamp{display:none}.tk-main{padding-left:18px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -47,9 +78,9 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
   <div id="app"><div class="small">載入中…</div></div>
 </div>
 <script type="module">
-import { db, auth, configured, eid, ev, evc, normName, normPhone3, el, label } from './common.js';
+import { db, auth, configured, eid, ev, evc, normName, normPhone3, el, label, lookupKey } from './common.js';
 import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { doc, getDoc, runTransaction, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { doc, getDoc, setDoc, runTransaction, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const $app = document.getElementById('app'), $net = document.getElementById('net');
 const KEY = 'ld_me_' + eid;                          // 手機本機備份：沒網路也看得到自己的號碼
@@ -90,12 +121,22 @@ function renderRegister(msg) {
       render();
     } catch (e) { console.error(e); err.textContent = '網路不穩，請確認連線後再按一次「報到」（不會重複發號）'; btn.disabled = false; btn.textContent = '報到'; }
   }
+  async function forgot() {
+    const name = normName(input.value), phone3 = normPhone3(ph.value);
+    if (!name || phone3.length !== 3) return (err.textContent = '請先輸入姓名與手機末三碼，再按「忘記序號」');
+    err.textContent = '查詢中…';
+    try {
+      const f = await findMine(name, phone3);
+      if (!f) return (err.textContent = '找不到這組姓名與末三碼。請確認輸入是否和報到時一樣；如果還沒報到，請直接按「報到」');
+      setMe(f); render();
+    } catch (e) { console.error(e); err.textContent = '網路不穩，請稍後再按一次'; }
+  }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') ph.focus(); });
   ph.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
   const closed = settings && settings.open === false ? el('div', { class: 'err' }, '目前報到已截止，請洽工作人員') : null;
   $app.replaceChildren(el('div', { class: 'card' },
     el('div', { style: 'text-align:center;font-weight:700;font-size:18px' }, '輸入姓名與手機末三碼，系統自動發給你摸彩號碼'),
-    input, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示；不需要紙本摸彩券'), err, closed, btn));
+    input, ph, el('div', { class: 'hint' }, '末三碼只用來核對身分與領獎，不會公開顯示；不需要紙本摸彩券。已報到過但忘了序號，輸入同樣的姓名與末三碼後按下方「忘記序號」即可找回'), err, closed, btn, el('button', { class: 'linkbtn', onclick: forgot }, '忘記序號？點這裡查詢')));
   setTimeout(() => input.focus(), 50);
 }
 
@@ -109,10 +150,18 @@ async function recoverMine() {
   setMe({ name: t.data().name, ticket: t.id });
   return true;
 }
+// 用姓名＋末三碼找回已報到的號碼（換手機、截圖弄丟時用）。找到回傳 {name, ticket}，找不到回傳 null
+async function findMine(name, phone3) {
+  await ensureUid();
+  const l = await getDoc(ev('lookup', await lookupKey(name, phone3)));
+  return l.exists() && l.data().ticket ? { name: l.data().name || name, ticket: l.data().ticket } : null;
+}
 async function register(name, phone3) {
   if (settings && settings.open === false) return '報到已截止，請洽工作人員';
   try { await ensureUid(); } catch (_) { return '網路不穩，連不上伺服器，請確認網路後再按一次「報到」'; }
   try { if (await recoverMine()) return true; } catch (_) {}
+  // 同一個人換了手機再按「報到」：直接找回原本的號碼，不重複發號
+  try { const f = await findMine(name, phone3); if (f) { setMe(f); return true; } } catch (_) {}
   const prefix = String((settings && settings.prefix) || 'A').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'A', width = 3;
   const cref = ev('counter', 'next');
   for (let k = 0; k < 14; k++) {
@@ -127,7 +176,9 @@ async function register(name, phone3) {
         tx.set(ev('devices', uid), { ticket, ts });
         return { name, ticket };
       });
-      setMe(r); return true;
+      setMe(r);
+      lookupKey(name, phone3).then(k => setDoc(ev('lookup', k), { ticket: r.ticket, name, uid })).catch(() => {}); // 供「忘記序號」查詢；失敗不影響報到
+      return true;
     } catch (e) {
       try { if (await recoverMine()) return true; } catch (_) {}
       // 大量同時報到搶同一個計數器時，Firestore 也可能回 permission-denied（規則比對到被別人搶先更新的舊計數）；只有確定已截止才放棄，否則重試
@@ -145,15 +196,32 @@ function winnersOf() {
   return out;
 }
 
+// 仿真抽獎券：條碼由券號雜湊產生（同一號碼永遠同一圖樣）
+function ticketEl(m) {
+  let h = 2166136261;
+  for (const c of m.ticket + '|' + m.name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const bars = [];
+  for (let i = 0; i < 38; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; bars.push(el('i', { style: `width:${1 + (h % 4)}px;margin-right:${1 + ((h >>> 3) % 3)}px` })); }
+  const evTitle = (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, '');
+  return el('div', { class: 'tk' }, el('div', { class: 'tk-in' },
+    el('div', { class: 'tk-main' },
+      el('div', { class: 'tk-top' }, el('span', null, '摸彩券'), el('span', null, 'RAFFLE TICKET')),
+      el('div', { class: 'tk-ev' }, evTitle),
+      el('div', { class: 'tk-no' }, el('small', null, 'NO.'), el('b', null, m.ticket)),
+      el('div', { class: 'tk-name' }, el('small', null, '姓名'), el('b', null, m.name)),
+      el('div', { class: 'tk-bar' }, bars),
+      el('div', { class: 'tk-fine' }, '憑券領獎，請妥善保存')),
+    el('div', { class: 'tk-stamp' }, '已報到'),
+    el('div', { class: 'tk-stub' }, el('small', null, '存根'), el('b', null, m.ticket), el('small', null, 'STUB'))));
+}
+
 function renderMain() {
   const winners = winnersOf();
   const pend = settings && settings.pending;
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
-  kids.push(el('div', { class: 'card me' },
-    el('div', null, '', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;' }, me.ticket)),
-    el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
-  kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。`));
+  kids.push(ticketEl(me), el('div', { class: 'tk-count' }, stats && stats.n != null ? `目前已報到 ${stats.n} 人` : ''));
+  kids.push(el('div', { class: 'card shot' }, el('b', null, '請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。如果弄丟了，回到報到頁輸入姓名與手機末三碼，按「忘記序號」就能找回。`));
   if (pend) {
     const pz = prizes.find(p => p.id === pend.prizeId);
     kids.push(el('div', { class: 'drawing' }, `正在抽「${pLabel(pz)}」${pend.count} 位…`));
