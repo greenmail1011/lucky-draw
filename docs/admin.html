@@ -191,6 +191,7 @@ function eligible() { const u = settings.allowRepeat ? new Set() : usedTickets()
 function randInt(n) { const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
 function pick(arr, n) { const a = arr.slice(); for (let i = 0; i < n; i++) { const j = i + randInt(a.length - i);[a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
 async function chunked(refs, fn) { for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach(r => fn(b, r)); await b.commit(); } }
+async function delOptional(name) { try { await delCollection(name); } catch (e) { console.warn('略過', name, e.code); } } // 查詢資料（lookup）清不掉不應中斷刪除
 async function delCollection(name) { const q = await getDocs(evc(name)); await chunked(q.docs.map(d => d.ref), (b, r) => b.delete(r)); }
 const bind = (id, def = '') => { const i = el('input', { id, value: ui[id] ?? def, oninput: e => { ui[id] = e.target.value; } }); return i; };
 
@@ -425,11 +426,11 @@ function viewSettings() {
   el('div', { class: 'card' }, el('h2', null, '這場尾牙'),
     el('div', { class: 'row' }, Object.assign(bind('rename', evName()), { style: 'min-width:240px' }),
       el('button', { class: 'b gray', onclick: async () => { const n = normName(ui.rename); if (n) await updateDoc(doc(db, 'events', eid), { name: n }); } }, '改名稱'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'lookup', 'prizes', 'valid', 'counter', 'stats', 'config']) await delCollection(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除「' + evName() + '」的所有資料（獎項、名單、抽獎結果），無法復原。請輸入「刪除」確認') === '刪除') { for (const n of ['draws', 'tickets', 'tickets_private', 'devices', 'lookup', 'prizes', 'valid', 'counter', 'stats', 'config']) await (n === 'lookup' ? delOptional : delCollection)(n); await deleteDoc(doc(db, 'events', eid)); location.href = 'admin.html'; } } }, '刪除這場尾牙'))),
   el('div', { class: 'card' }, el('h2', null, '重置'),
     el('div', { class: 'row' },
       el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
-      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await delCollection('lookup'); await set('pending', null); await setDoc(ev('stats', 'total'), { n: 0 }); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await delOptional('lookup'); await set('pending', null); await setDoc(ev('stats', 'total'), { n: 0 }); await setDoc(ev('counter', 'next'), { n: 0, last: '' });  alert('已清除。獎項保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
 }
 
 // ---------- 主畫面 ----------
