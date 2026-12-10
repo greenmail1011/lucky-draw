@@ -322,7 +322,18 @@ function renderMain() {
   seenWins = key;
 }
 
-function render() { if (gone) return; if (me) renderMain(); else if (!document.querySelector('input')) renderRegister(); }
+let role = null;   // 'guest' = 已選「我是來賓」；尚未選擇時先顯示身分選擇
+function renderRole() {
+  if (document.querySelector('.rolepick')) return;
+  const big = 'width:100%;font-size:22px;padding:20px 12px;margin-top:14px';
+  $app.replaceChildren(el('div', { class: 'card rolepick', style: 'text-align:center' },
+    el('div', { style: 'font-weight:700;font-size:20px' }, '請選擇你的身分'),
+    el('button', { class: 'b big', style: big, onclick: () => { role = 'guest'; renderRegister(); } }, '我是來賓'),
+    el('div', { class: 'hint', style: 'margin-top:6px' }, '掃碼報到，領取你的摸彩號碼'),
+    el('button', { class: 'b gray big', style: big + ';margin-top:22px', onclick: () => { location.href = 'admin.html?e=' + encodeURIComponent(eid); } }, '我是工作人員'),
+    el('div', { class: 'hint', style: 'margin-top:6px' }, '進入後台管理（需用 Google 帳號登入）')));
+}
+function render() { if (gone) return; if (me) renderMain(); else if (role !== 'guest') renderRole(); else if (!document.querySelector('input')) renderRegister(); }
 
 function confetti() {
   const c = document.getElementById('fx'), x = c.getContext('2d');
