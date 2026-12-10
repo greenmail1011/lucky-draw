@@ -1,0 +1,21 @@
+# Render Blueprint：一鍵部署尾牙摸彩系統
+# 注意：Render 免費方案閒置 15 分鐘會休眠，休眠時本機檔案會消失、且無法掛持久磁碟，
+# 報到名單會遺失。正式活動請用付費方案（本檔預設 starter + 持久磁碟）。
+services:
+  - type: web
+    name: lucky-draw
+    runtime: node
+    region: singapore        # 離台灣最近
+    plan: starter            # 付費方案：不休眠、可掛磁碟
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/state
+    envVars:
+      - key: ADMIN_PASSWORD  # 部署時 Render 會要你輸入（主持人密碼，不會存在 repo）
+        sync: false
+      - key: DATA_FILE
+        value: /var/data/state.json
+    disk:
+      name: lucky-draw-data
+      mountPath: /var/data
+      sizeGB: 1
