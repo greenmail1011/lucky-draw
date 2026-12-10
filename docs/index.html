@@ -35,37 +35,28 @@ button:disabled{opacity:.5}
 .small{text-align:center;font-size:13px;color:var(--soft);margin:14px 0}
 #net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#a31d52;color:#fff;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(255,111,165,.2)}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
-/* 仿真紙本抽獎券：主券 + 撕線存根，兩側撕線處有缺口，內有印刷邊框與條碼 */
-.tk{position:relative;margin:16px 0 8px;filter:drop-shadow(0 10px 18px rgba(156,28,79,.28));animation:tkin .6s cubic-bezier(.2,.9,.3,1.2) both}
-@keyframes tkin{from{transform:translateY(-14px) rotate(-1.2deg);opacity:0}to{transform:none;opacity:1}}
-.tk-in{position:relative;display:flex;min-height:210px;border-radius:12px;color:#3a1626;
-  background:
-    repeating-linear-gradient(45deg,rgba(214,51,108,.045) 0 2px,transparent 2px 9px),
-    linear-gradient(135deg,#fffefb,#fff3f7 60%,#ffe9f1);
-  --sw:88px;
-  -webkit-mask:radial-gradient(circle 10px at calc(100% - var(--sw)) 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--sw)) 100%,transparent 97%,#000) bottom/100% 51% no-repeat;
-          mask:radial-gradient(circle 10px at calc(100% - var(--sw)) 0,transparent 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--sw)) 100%,transparent 97%,#000) bottom/100% 51% no-repeat}
-.tk-in::before{content:"";position:absolute;inset:7px;border:1.5px solid rgba(194,37,92,.65);border-radius:8px;pointer-events:none}
-.tk-in::after{content:"";position:absolute;top:14px;bottom:14px;right:var(--sw);border-left:2px dashed rgba(194,37,92,.55)}
-.tk-main{flex:1;min-width:0;padding:18px 14px 16px 20px;display:flex;flex-direction:column;gap:6px}
-.tk-top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:2px;color:#9c1c4f;font-weight:700}
-.tk-ev{font-size:15px;font-weight:700;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tk-no{display:flex;align-items:baseline;gap:8px;margin-top:2px}
-.tk-no small{font-size:12px;font-weight:700;color:#9c1c4f;letter-spacing:1px}
-.tk-no b{font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:clamp(34px,11.5vw,50px);line-height:1;font-weight:800;letter-spacing:2px;color:#c2255c;text-shadow:1px 1px 0 rgba(156,28,79,.18)}
-.tk-name{font-size:16px;display:flex;gap:8px;align-items:baseline;border-bottom:1px solid rgba(58,22,38,.35);padding-bottom:3px}
-.tk-name small{font-size:11px;color:#6e3a52;letter-spacing:2px}
-.tk-name b{font-size:19px;letter-spacing:2px}
-.tk-bar{display:flex;align-items:stretch;height:30px;gap:0;margin-top:2px}
-.tk-bar i{display:block;background:#3a1626;margin-right:2px}
-.tk-fine{font-size:10.5px;color:#6e3a52;letter-spacing:1px}
-.tk-stub{width:var(--sw);flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px 14px 10px;text-align:center}
-.tk-stub small{font-size:10px;letter-spacing:2px;color:#9c1c4f;font-weight:700}
-.tk-stub b{writing-mode:vertical-rl;font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:26px;font-weight:800;letter-spacing:3px;color:#c2255c}
-.tk-stamp{position:absolute;right:calc(var(--sw) + 12px);bottom:44px;border:2px solid rgba(194,37,92,.55);color:rgba(194,37,92,.6);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:800;letter-spacing:3px;transform:rotate(-9deg);pointer-events:none}
-.tk-count{text-align:center;font-size:13px;color:var(--soft);margin:2px 0 10px}
+/* 傳統摸彩券：米白紙、紅色雙線邊框、「摸彩券」大標、號碼框，下方以虛線隔開存根聯（兩聯都印同一號碼） */
+.tk{position:relative;margin:16px auto 10px;max-width:380px;filter:drop-shadow(0 8px 14px rgba(120,30,60,.22));animation:tkin .5s ease-out both}
+@keyframes tkin{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+.tk-sheet{background:repeating-linear-gradient(0deg,rgba(150,90,60,.03) 0 1px,transparent 1px 4px),#fffaf0;color:#2b1a14;border-radius:3px;padding:10px}
+.tk-box{border:3px double #b3213d;padding:12px 14px 14px;text-align:center}
+.tk-title{font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:34px;font-weight:900;letter-spacing:10px;color:#b3213d;line-height:1.15;padding-left:10px}
+.tk-ev{font-size:14px;letter-spacing:3px;color:#5a3a2e;margin:2px 0 8px}
+.tk-rule{height:0;border-top:1px solid #b3213d;border-bottom:1px solid #b3213d;padding-top:2px;margin:6px 0 10px}
+.tk-numbox{display:inline-block;border:2px solid #b3213d;padding:4px 18px 6px;min-width:62%}
+.tk-numbox small{display:block;font-size:12px;letter-spacing:6px;color:#b3213d;font-weight:700}
+.tk-numbox b{display:block;font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:clamp(40px,14vw,56px);line-height:1.05;letter-spacing:4px;color:#b3213d;font-weight:800}
+.tk-name{margin:12px 6px 0;display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #2b1a14;padding-bottom:2px;text-align:left}
+.tk-name small{font-size:13px;letter-spacing:4px;color:#5a3a2e;white-space:nowrap}
+.tk-name b{font-size:20px;letter-spacing:3px;flex:1;text-align:center}
+.tk-note{font-size:12px;color:#5a3a2e;letter-spacing:2px;margin-top:10px}
+.tk-cut{position:relative;margin:8px -10px;border-top:2px dashed #b3213d;height:0}
+.tk-cut span{position:absolute;left:50%;top:-9px;transform:translateX(-50%);background:#fffaf0;padding:0 8px;font-size:11px;color:#b3213d;letter-spacing:3px;white-space:nowrap}
+.tk-stub{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1.5px solid #b3213d;padding:8px 12px;margin-top:14px}
+.tk-stub .l{font-size:13px;letter-spacing:3px;color:#b3213d;font-weight:700;text-align:left;line-height:1.4}
+.tk-stub .l em{display:block;font-style:normal;font-weight:400;color:#2b1a14;letter-spacing:2px;font-size:13px}
+.tk-stub b{font-family:"Courier New",ui-monospace,Menlo,monospace;font-size:26px;letter-spacing:3px;color:#b3213d}
 .linkbtn{background:none!important;box-shadow:none!important;color:#c2255c;text-decoration:underline;font-size:16px;letter-spacing:0;padding:10px;margin-top:6px;font-weight:600}
-@media (max-width:400px){.tk-stamp{display:none}.tk-main{padding-left:18px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
@@ -196,23 +187,19 @@ function winnersOf() {
   return out;
 }
 
-// 仿真抽獎券：條碼由券號雜湊產生（同一號碼永遠同一圖樣）
+// 傳統摸彩券：摸彩聯（大標、號碼框、姓名）＋虛線＋存根聯（同一號碼）
 function ticketEl(m) {
-  let h = 2166136261;
-  for (const c of m.ticket + '|' + m.name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  const bars = [];
-  for (let i = 0; i < 38; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; bars.push(el('i', { style: `width:${1 + (h % 4)}px;margin-right:${1 + ((h >>> 3) % 3)}px` })); }
   const evTitle = (document.title || '尾牙摸彩').replace(/\s*[｜|].*$/, '');
-  return el('div', { class: 'tk' }, el('div', { class: 'tk-in' },
-    el('div', { class: 'tk-main' },
-      el('div', { class: 'tk-top' }, el('span', null, '摸彩券'), el('span', null, 'RAFFLE TICKET')),
+  return el('div', { class: 'tk' }, el('div', { class: 'tk-sheet' },
+    el('div', { class: 'tk-box' },
+      el('div', { class: 'tk-title' }, '摸彩券'),
       el('div', { class: 'tk-ev' }, evTitle),
-      el('div', { class: 'tk-no' }, el('small', null, 'NO.'), el('b', null, m.ticket)),
+      el('div', { class: 'tk-rule' }),
+      el('div', { class: 'tk-numbox' }, el('small', null, '號　碼'), el('b', null, m.ticket)),
       el('div', { class: 'tk-name' }, el('small', null, '姓名'), el('b', null, m.name)),
-      el('div', { class: 'tk-bar' }, bars),
-      el('div', { class: 'tk-fine' }, '憑券領獎，請妥善保存')),
-    el('div', { class: 'tk-stamp' }, '已報到'),
-    el('div', { class: 'tk-stub' }, el('small', null, '存根'), el('b', null, m.ticket), el('small', null, 'STUB'))));
+      el('div', { class: 'tk-note' }, '憑券領獎　請妥善保存')),
+    el('div', { class: 'tk-cut' }, el('span', null, '沿虛線撕下')),
+    el('div', { class: 'tk-stub' }, el('div', { class: 'l' }, '存根聯', el('em', null, m.name)), el('b', null, m.ticket))));
 }
 
 function renderMain() {
