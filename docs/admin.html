@@ -6,30 +6,30 @@
 <title>尾牙摸彩｜後台管理</title>
 <link rel="stylesheet" href="theme.css">
 <style>
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:linear-gradient(90deg,rgba(211,16,47,.78),rgba(90,10,26,.78));border-bottom:1px solid var(--line);box-shadow:0 4px 24px rgba(211,16,47,.3);flex-wrap:wrap;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
-header h1{margin:0;font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#fff3c4,#ffd666 45%,#ff9f1a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 18px rgba(255,190,60,.35)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:linear-gradient(90deg,rgba(255,255,255,.88),rgba(255,228,238,.88));border-bottom:1px solid var(--line);box-shadow:0 4px 24px rgba(255,111,165,.3);flex-wrap:wrap;position:sticky;top:0;z-index:10;backdrop-filter:blur(8px)}
+header h1{margin:0;font-size:20px;letter-spacing:1px;background:linear-gradient(90deg,#ff9ec0,#ff6fa5 45%,#e0357a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 18px rgba(255,111,165,.35)}
 header .who{font-size:13px;color:var(--soft)}
-nav{display:flex;gap:8px;padding:10px 18px;background:rgba(0,0,0,.35);border-bottom:1px solid rgba(255,214,102,.12);flex-wrap:wrap}
+nav{display:flex;gap:8px;padding:10px 18px;background:rgba(255,255,255,.7);border-bottom:1px solid rgba(255,111,165,.12);flex-wrap:wrap}
 nav button{background:rgba(255,255,255,.04);color:var(--ink);border:1px solid var(--line);padding:8px 20px;border-radius:999px;font-size:16px;cursor:pointer;transition:all .15s}
 nav button:hover{border-color:var(--gold)}
-nav button.on{background:linear-gradient(135deg,#ffe08a,#ff9f1a);color:#4a1a00;font-weight:700;border-color:transparent;box-shadow:0 0 18px rgba(255,170,40,.55)}
+nav button.on{background:linear-gradient(135deg,#ff9ec0,#ff6fa5);color:#fff;font-weight:700;border-color:transparent;box-shadow:0 0 18px rgba(255,111,165,.55)}
 main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
-.pending{border:2px dashed var(--gold2);box-shadow:0 0 22px rgba(255,159,26,.25)}
-#stage{position:fixed;inset:0;background:radial-gradient(800px 500px at 50% 40%,rgba(211,16,47,.55),rgba(12,2,6,.97));z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-#stage .t{font-size:30px;color:var(--gold);margin-bottom:18px;text-shadow:0 0 22px rgba(255,190,60,.7)}
-#stage .roll{font-size:64px;font-weight:800;min-height:90px;text-shadow:0 0 26px rgba(255,214,102,.8)}
+.pending{border:2px dashed var(--gold2);box-shadow:0 0 22px rgba(255,111,165,.25)}
+#stage{position:fixed;inset:0;background:radial-gradient(800px 500px at 50% 40%,#ffe3ee,#fff5f9 75%);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#stage .t{font-size:30px;color:var(--gold);margin-bottom:18px;text-shadow:0 0 22px rgba(255,111,165,.7)}
+#stage .roll{font-size:64px;font-weight:800;min-height:90px;text-shadow:0 0 26px rgba(255,111,165,.8)}
 #stage .grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:1100px}
-#stage .w{background:linear-gradient(135deg,#ffe08a,#ffb300);color:#4a1a00;font-size:34px;font-weight:800;border-radius:16px;padding:12px 26px;box-shadow:0 0 28px rgba(255,190,60,.7);animation:pop .5s both}
+#stage .w{background:linear-gradient(135deg,#ff9ec0,#ff6fa5);color:#fff;font-size:34px;font-weight:800;border-radius:16px;padding:12px 26px;box-shadow:0 0 28px rgba(255,111,165,.7);animation:pop .5s both}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 #stage button{margin-top:26px}
 #tour{position:fixed;inset:0;z-index:30;display:none;pointer-events:none}
-#tour .spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,2,5,.84),0 0 0 3px #ffd666,0 0 28px 6px rgba(255,190,60,.85);animation:glow 1.3s ease-in-out infinite;transition:all .25s}
-@keyframes glow{50%{box-shadow:0 0 0 9999px rgba(8,2,5,.84),0 0 0 3px #fff3c4,0 0 44px 12px rgba(255,190,60,1)}}
-#tour .tip{position:fixed;pointer-events:auto;width:min(310px,calc(100% - 20px));background:linear-gradient(160deg,#6a0c20,#240710);border:1px solid #ffd666;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.7),0 0 24px rgba(255,190,60,.35);color:var(--ink)}
+#tour .spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(90,30,60,.6),0 0 0 3px #ff6fa5,0 0 28px 6px rgba(255,111,165,.85);animation:glow 1.3s ease-in-out infinite;transition:all .25s}
+@keyframes glow{50%{box-shadow:0 0 0 9999px rgba(90,30,60,.6),0 0 0 3px #ffe3ee,0 0 44px 12px rgba(255,111,165,1)}}
+#tour .tip{position:fixed;pointer-events:auto;width:min(310px,calc(100% - 20px));background:linear-gradient(160deg,#ffffff,#ffeaf2);border:1px solid #ff6fa5;border-radius:16px;padding:14px 16px;box-shadow:0 10px 40px rgba(255,111,165,.3),0 0 24px rgba(255,111,165,.35);color:var(--ink)}
 #tour .tip b{display:block;font-size:19px;color:var(--gold);margin:4px 0}
 #tour .tip .tx{font-size:16px;line-height:1.55;margin-bottom:6px}
 .steps{font-size:16px;line-height:1.8;text-align:left;margin:10px auto 16px;max-width:460px}
-#qr{background:#fff;display:inline-block;padding:12px;border-radius:12px;box-shadow:0 0 30px rgba(255,190,60,.55)}
+#qr{background:#fff;display:inline-block;padding:12px;border-radius:12px;box-shadow:0 0 30px rgba(255,111,165,.55)}
 </style>
 </head>
 <body>
@@ -76,7 +76,7 @@ function renderLogin(user) {
       el('div', null, '② 選擇你的 Gmail 帳號（要是管理者名單內的信箱）'),
       el('div', null, '③ 登入後會自動出現操作教學，跟著做就好')),
     el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入'),
-    bad ? el('div', { style: 'color:#ff9e9e;margin-top:14px;font-size:17px;line-height:1.6' },
+    bad ? el('div', { style: 'color:#d6336c;margin-top:14px;font-size:17px;line-height:1.6' },
       `這個信箱（${user.email}）還不是管理者。`, el('br'), '請把這個信箱告訴現有的管理者，請他到「設定 → 管理者」把你加進去，加好後再重新整理本頁。',
       el('div', null, el('button', { class: 'b gray', style: 'margin-top:8px', onclick: () => signOut(auth) }, '換一個帳號登入'))) : null,
     el('div', { class: 'muted', style: 'margin-top:14px' }, '小提醒：若在自己手機上也要報到，請用另一個瀏覽器或無痕視窗開後台。'))));
@@ -172,7 +172,7 @@ async function createEvent() {
 }
 function viewEvents() {
   return [el('div', { class: 'card' }, el('h2', null, '尾牙場次'),
-    badEvent ? el('div', { style: 'color:#ff9e9e;margin-bottom:8px' }, '找不到這個場次，請從下方選擇') : null,
+    badEvent ? el('div', { style: 'color:#d6336c;margin-bottom:8px' }, '找不到這個場次，請從下方選擇') : null,
     events.length ? el('table', null, events.map(e => el('tr', null,
       el('td', null, el('b', null, e.name)), el('td', { class: 'muted' }, new Date(e.ts || 0).toLocaleDateString()),
       el('td', null, el('a', { href: '?e=' + e.id }, el('button', { class: 'b' }, '進入後台')))))) : el('div', { class: 'muted' }, '還沒有場次，請先新增一場'),
