@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾牙摸彩 · 主持人</title>
+<style>
+:root{--red:#b3122b;--deep:#4a0713;--gold:#ffd666;--cream:#fff7e6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:radial-gradient(circle at 50% 0,#8c0f25,var(--deep));color:var(--cream);min-height:100vh}
+.top{display:flex;gap:8px;align-items:center;padding:10px 16px;background:rgba(0,0,0,.35);flex-wrap:wrap}
+.top h1{font-size:20px;margin:0;color:var(--gold);flex:1;min-width:140px}
+.tab{background:transparent;color:var(--cream);border:1px solid rgba(255,214,102,.5);padding:8px 16px;border-radius:999px;font-size:16px;cursor:pointer}
+.tab.on{background:var(--gold);color:#4a1a00;font-weight:700}
+main{padding:16px;max-width:1200px;margin:0 auto}
+button,.btn{font-size:16px;font-weight:700;padding:10px 18px;border:0;border-radius:10px;background:linear-gradient(#ffb300,#ff8f00);color:#4a1a00;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.15);color:var(--cream)}
+button.danger{background:#c62828;color:#fff}
+button.sm{font-size:13px;padding:5px 10px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font-size:17px;padding:10px;border-radius:8px;border:2px solid #e0b36a;background:#fffaf0;color:#3b1d12}
+.panel{background:rgba(0,0,0,.28);border-radius:14px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 300px;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.stage{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+.stage .pz{font-size:clamp(28px,5vw,56px);color:var(--gold);font-weight:800}
+.slots{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1000px}
+.slot{min-width:180px;padding:16px 20px;border-radius:14px;background:#2b0a12;border:3px solid var(--gold);font-size:clamp(24px,3.6vw,46px);font-weight:800;color:#fff}
+.slot.done{background:linear-gradient(135deg,#ffe082,#ffb300);color:#4a1a00;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.qrbox{background:#fff;border-radius:12px;padding:8px;width:100%}
+.qrbox img{width:100%;display:block}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.12);font-size:16px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#c62828;margin-left:6px}
+.tag.ok{background:#2e7d32}
+.muted{opacity:.7;font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:12px 20px;border-radius:10px;z-index:20;max-width:90vw}
+.overlay{position:fixed;inset:0;background:#fff;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#222;gap:12px;text-align:center;padding:20px}
+.overlay img{width:min(70vh,80vw)}
+.overlay h2{margin:0;font-size:clamp(28px,5vw,56px)}
+.login{max-width:360px;margin:15vh auto;text-align:center}
+.login input{width:100%;margin:10px 0}
+.winrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+let token = null; try { token = sessionStorage.getItem('ld_admin'); } catch (_) {}
+let A = null, tab = 'draw', busy = false, stageHtml = null, qrFull = false, searchQ = '';
+const root = document.getElementById('root');
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else if (k === 'style') e.style.cssText = props[k];
+    else e[k] = props[k];
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function toast(msg) { const t = el('div', { class: 'toast' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2800); }
+
+async function api(path, body, method) {
+  const opt = { headers: { 'x-admin-token': token || '' } };
+  if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  if (method) opt.method = method;
+  const r = await fetch('/api/admin/' + path, opt);
+  const j = await r.json().catch(() => ({ ok: false, error: '伺服器回應異常' }));
+  if (r.status === 401 && token) { token = null; try { sessionStorage.removeItem('ld_admin'); } catch (_) {} render(); }
+  return j;
+}
+async function act(path, body, okMsg) {
+  const r = await api(path, body);
+  if (!r.ok) toast(r.error || '失敗'); else if (okMsg) toast(okMsg);
+  await refresh();
+  return r;
+}
+async function refresh() {
+  const r = await api('state');
+  if (r.ok) { A = r; render(); }
+}
+
+// ---------- 登入 ----------
+function renderLogin() {
+  const pw = el('input', { type: 'password', placeholder: '主持人密碼' });
+  const err = el('div', { class: 'muted' });
+  async function go() {
+    const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw.value }) }).then(x => x.json());
+    if (!r.ok) { err.textContent = r.error; return; }
+    token = r.token; try { sessionStorage.setItem('ld_admin', token); } catch (_) {}
+    await refresh();
+  }
+  pw.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  root.replaceChildren(el('div', { class: 'login' }, el('h1', { style: 'color:#ffd666' }, '🧧 主持人登入'), pw, err, el('button', { onclick: go, style: 'width:100%' }, '登入')));
+  pw.focus();
+}
+
+// ---------- 抽獎分頁 ----------
+let selPrize = null, selCount = 1;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function startDraw() {
+  if (busy) return;
+  const pz = A.prizes.find(p => p.id === selPrize);
+  if (!pz) return toast('請先選擇獎項');
+  busy = true; render();
+  const r = await api('draw', { prizeId: pz.id, count: selCount });
+  if (!r.ok) { busy = false; toast(r.error); return refresh(); }
+  const names = r.draw.winners.map(w => w.ticket ? `${w.name}（${w.ticket}）` : w.name);
+  const pool = A.participants.filter(p => !p.excluded).map(p => p.ticket ? `${p.name}（${p.ticket}）` : p.name);
+  // 動畫：滾動 → 逐一停下
+  const box = el('div', { class: 'slots' });
+  const slots = names.map(() => el('div', { class: 'slot' }, '？'));
+  box.append(...slots);
+  const stage = document.getElementById('stage');
+  if (stage) stage.replaceChildren(el('div', { class: 'pz' }, `🎁 ${pz.name}　抽出 ${names.length} 位`), box);
+  const timer = setInterval(() => {
+    slots.forEach((s, i) => { if (!s.classList.contains('done')) s.textContent = pool[Math.random() * pool.length | 0] || '…'; });
+  }, 70);
+  await sleep(3200);
+  for (let i = 0; i < slots.length; i++) {
+    slots[i].textContent = names[i]; slots[i].classList.add('done');
+    await sleep(Math.min(900, 5000 / slots.length));
+  }
+  clearInterval(timer);
+  const rv = await api('reveal', {});
+  busy = false;
+  if (!rv.ok) toast(rv.error);
+  stageHtml = { pz: pz.name, names };
+  await refresh();
+}
+
+function currentStage() {
+  const pend = A.draws.find(d => !d.revealed);
+  if (pend && !busy) {
+    const pz = A.prizes.find(p => p.id === pend.prizeId);
+    const ws = pend.winners.filter(w => !w.voided);
+    return [
+      el('div', { class: 'pz' }, `⏳ 有一組「${pz ? pz.name : ''}」尚未公布`),
+      el('div', { class: 'slots' }, ws.map(w => el('div', { class: 'slot' }, w.ticket ? `${w.name}（${w.ticket}）` : w.name))),
+      el('div', { class: 'row' },
+        el('button', { onclick: async () => { await act('reveal', {}); stageHtml = { pz: pz.name, names: ws.map(w => w.ticket ? `${w.name}（${w.ticket}）` : w.name) }; render(); } }, '公布結果'),
+        el('button', { class: 'ghost', onclick: () => act('undo-draw', { drawId: pend.id }, '已取消這次抽獎') }, '取消重抽')),
+    ];
+  }
+  if (stageHtml) return [
+    el('div', { class: 'pz' }, `🎉 ${stageHtml.pz}`),
+    el('div', { class: 'slots' }, stageHtml.names.map(n => el('div', { class: 'slot done' }, n))),
+  ];
+  return [el('div', { class: 'pz' }, '🧧 尾牙摸彩'), el('div', { class: 'muted', style: 'font-size:20px' }, '選擇獎項與人數，按「開始抽獎」')];
+}
+
+function renderDraw() {
+  if (!selPrize || !A.prizes.some(p => p.id === selPrize)) {
+    const first = A.prizes.find(p => p.remaining > 0) || A.prizes[0];
+    selPrize = first ? first.id : null;
+  }
+  const pz = A.prizes.find(p => p.id === selPrize);
+  const max = pz ? Math.max(0, Math.min(pz.remaining, A.eligibleCount)) : 0;
+  if (selCount > max) selCount = Math.max(1, max);
+  const sel = el('select', { onchange: e => { selPrize = e.target.value; selCount = 1; render(); }, disabled: busy },
+    A.prizes.map(p => el('option', { value: p.id, selected: p.id === selPrize }, `${p.name}（剩 ${p.remaining}/${p.quota}）`)));
+  const cnt = el('input', { type: 'number', min: 1, max: Math.max(1, max), value: selCount, style: 'width:90px', disabled: busy, oninput: e => { selCount = Math.floor(Number(e.target.value)) || 1; } });
+  const go = el('button', { onclick: startDraw, disabled: busy || !pz || max < 1, style: 'font-size:22px;padding:12px 28px' }, busy ? '抽獎中…' : '🎰 開始抽獎');
+  const url = location.origin + '/';
+  return el('div', { class: 'grid2' },
+    el('div', null,
+      el('div', { class: 'panel stage', id: 'stage' }, currentStage()),
+      el('div', { class: 'panel row' }, A.prizes.length ? [sel, el('span', null, '一次抽'), cnt, el('span', null, '人'), go] : el('span', null, '請先到「獎項」分頁新增獎項'),
+        el('div', { class: 'muted', style: 'width:100%' }, `可抽人數：${A.eligibleCount}　／　已報到：${A.participants.length}　${A.settings.allowRepeat ? '（允許重複中獎）' : '（已得獎者不再參加後續抽獎）'}`))),
+    el('div', null,
+      el('div', { class: 'panel' },
+        el('div', { style: 'font-weight:700;margin-bottom:8px' }, '📱 掃碼報到'),
+        el('div', { class: 'qrbox' }, el('img', { src: '/api/qr?text=' + encodeURIComponent(url), alt: '報到 QR' })),
+        el('div', { class: 'muted', style: 'margin:6px 0;word-break:break-all' }, url),
+        el('div', { class: 'row' },
+          el('button', { class: 'sm', onclick: () => { qrFull = true; render(); } }, '投影大 QR'),
+          el('button', { class: 'sm ghost', onclick: () => act('settings', { open: !A.settings.open }, A.settings.open ? '已關閉報到' : '已開放報到') }, A.settings.open ? '🔓 報到中（點此關閉）' : '🔒 已截止（點此開放）'))),
+      el('div', { class: 'panel' },
+        el('div', { style: 'font-weight:700;margin-bottom:6px' }, '🏆 得獎名單'),
+        winnersList())));
+}
+
+function winnersList() {
+  const out = [];
+  for (const pz of A.prizes) {
+    const rows = [];
+    for (const d of A.draws.filter(x => x.prizeId === pz.id && x.revealed))
+      for (const w of d.winners.filter(x => !x.voided))
+        rows.push(el('div', { class: 'winrow' }, el('b', null, w.name), el('span', { class: 'muted' }, w.ticket),
+          el('button', { class: 'sm danger', onclick: () => { if (confirm(`確定將「${w.name}」的「${pz.name}」作廢？（名額釋出，此人之後不再被抽中）`)) act('void', { drawId: d.id, pid: w.pid }, '已作廢，可再抽補'); } }, '不在場/放棄')));
+    out.push(el('div', { style: 'margin-bottom:10px' }, el('div', { class: 'muted' }, `${pz.name}（${pz.drawn}/${pz.quota}）`), rows.length ? rows : el('div', { class: 'muted' }, '—')));
+  }
+  return out.length ? out : el('div', { class: 'muted' }, '尚無獎項');
+}
+
+// ---------- 獎項分頁 ----------
+let draftPrizes = null;
+function renderPrizes() {
+  if (!draftPrizes) draftPrizes = A.prizes.map(p => ({ id: p.id, name: p.name, quota: p.quota }));
+  const list = el('div');
+  const paint = () => {
+    list.replaceChildren(...draftPrizes.map((p, i) => el('div', { class: 'row', style: 'margin-bottom:8px' },
+      el('span', { class: 'muted', style: 'width:24px' }, i + 1),
+      el('input', { value: p.name, placeholder: '獎項名稱（如：頭獎 iPad）', style: 'flex:1;min-width:180px', oninput: e => { p.name = e.target.value; } }),
+      el('input', { type: 'number', min: 1, value: p.quota, style: 'width:90px', oninput: e => { p.quota = Number(e.target.value); } }),
+      el('span', null, '名'),
+      el('button', { class: 'sm ghost', disabled: i === 0, onclick: () => { [draftPrizes[i - 1], draftPrizes[i]] = [draftPrizes[i], draftPrizes[i - 1]]; paint(); } }, '↑'),
+      el('button', { class: 'sm ghost', disabled: i === draftPrizes.length - 1, onclick: () => { [draftPrizes[i + 1], draftPrizes[i]] = [draftPrizes[i], draftPrizes[i + 1]]; paint(); } }, '↓'),
+      el('button', { class: 'sm danger', onclick: () => { draftPrizes.splice(i, 1); paint(); } }, '刪除'))));
+  };
+  paint();
+  return el('div', { class: 'panel' },
+    el('div', { class: 'muted', style: 'margin-bottom:10px' }, '手機上的獎項順序與這裡相同。通常小獎在前、大獎壓軸。'),
+    list,
+    el('div', { class: 'row' },
+      el('button', { class: 'ghost', onclick: () => { draftPrizes.push({ name: '', quota: 1 }); paint(); } }, '＋ 新增獎項'),
+      el('button', { onclick: async () => { const r = await act('prizes', { prizes: draftPrizes }, '已儲存'); if (r.ok) draftPrizes = null; render(); } }, '儲存獎項')));
+}
+
+// ---------- 名單分頁 ----------
+function renderPeople() {
+  const winSet = new Map();
+  for (const d of A.draws) for (const w of d.winners) if (!w.voided) winSet.set(w.pid, (A.prizes.find(p => p.id === d.prizeId) || {}).name);
+  const q = searchQ.trim().toLowerCase();
+  const ps = A.participants.filter(p => !q || p.name.toLowerCase().includes(q) || (p.phone3 || '').includes(q) || (p.ticket || '').toLowerCase().includes(q));
+  const nameIn = el('input', { placeholder: '手動新增：姓名（沒帶手機的同事）' });
+  const tkIn = el('input', { placeholder: '券號', style: 'width:130px' });
+  const phIn = el('input', { placeholder: '末三碼(可空)', maxLength: 3, style: 'width:120px' });
+  const add = async () => { if (!nameIn.value.trim() || !tkIn.value.trim()) return toast('請輸入姓名與券號'); const r = await act('participant', { action: 'add', name: nameIn.value, ticket: tkIn.value, phone3: phIn.value }); if (r.ok) { nameIn.value = ''; tkIn.value = ''; phIn.value = ''; } };
+  phIn.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  return el('div', { class: 'panel' },
+    el('div', { class: 'row', style: 'margin-bottom:12px' },
+      nameIn, tkIn, phIn, el('button', { onclick: add }, '新增'),
+      el('input', { placeholder: '搜尋姓名、券號或末三碼', value: searchQ, oninput: e => { searchQ = e.target.value; render(); const i = document.querySelector('input[placeholder="搜尋姓名、券號或末三碼"]'); if (i) { i.focus(); i.setSelectionRange(searchQ.length, searchQ.length); } } }),
+      el('span', { class: 'muted' }, `共 ${A.participants.length} 人`)),
+    el('table', null,
+      el('tr', null, el('th', null, '券號'), el('th', null, '姓名'), el('th', null, '末三碼'), el('th', null, '狀態'), el('th', null, '')),
+      ps.map(p => el('tr', null,
+        el('td', null, p.ticket || '—'),
+        el('td', null, p.name),
+        el('td', null, p.phone3 || '—'),
+        el('td', null, winSet.has(p.id) ? el('span', { class: 'tag ok' }, '中：' + winSet.get(p.id)) : '', p.excluded ? el('span', { class: 'tag' }, '不參加抽獎') : '', p.device ? el('span', { class: 'tag ok', style: 'background:#455a64' }, '已綁定手機') : ''),
+        el('td', null,
+          p.device ? el('button', { class: 'sm ghost', onclick: () => { if (confirm(`解除「${p.name}」的手機綁定？之後那支手機可以再報到一次`)) act('participant', { action: 'unlock', id: p.id }, '已解除'); } }, '解除手機綁定') : null, ' ',
+          el('button', { class: 'sm ghost', onclick: () => act('participant', { action: 'exclude', id: p.id, excluded: !p.excluded }) }, p.excluded ? '恢復抽獎資格' : '排除抽獎'), ' ',
+          el('button', { class: 'sm danger', onclick: () => { if (confirm(`移除「${p.name}」？`)) act('participant', { action: 'remove', id: p.id }); } }, '移除'))))));
+}
+
+// ---------- 設定分頁 ----------
+function renderSettings() {
+  const dl = async () => {
+    const r = await fetch('/api/admin/export', { headers: { 'x-admin-token': token } });
+    const b = await r.blob(); const a = el('a', { href: URL.createObjectURL(b), download: 'winners.csv' }); document.body.append(a); a.click(); a.remove();
+  };
+  return el('div', { class: 'panel' },
+    el('div', { class: 'row', style: 'margin-bottom:14px' },
+      el('label', null, el('input', { type: 'checkbox', checked: A.settings.open, onchange: e => act('settings', { open: e.target.checked }) }), ' 開放報到')),
+    el('div', { class: 'row', style: 'margin-bottom:14px' },
+      el('label', null, el('input', { type: 'checkbox', checked: A.settings.allowRepeat, onchange: e => act('settings', { allowRepeat: e.target.checked }) }), ' 允許同一人重複中獎（預設關閉：得獎者不再參加後續抽獎）')),
+    el('div', { class: 'row', style: 'margin-bottom:14px' }, el('button', { onclick: dl }, '⬇ 匯出得獎名單 CSV')),
+    el('hr', { style: 'opacity:.2' }),
+    el('div', { class: 'muted', style: 'margin:10px 0' }, '危險操作'),
+    el('div', { class: 'row' },
+      el('button', { class: 'danger', onclick: () => { if (confirm('清除所有抽獎紀錄？（報到名單保留）') && confirm('再確認一次：此動作無法復原')) act('reset', { scope: 'draws' }, '已清除抽獎紀錄'); stageHtml = null; } }, '清除抽獎紀錄（彩排後用）'),
+      el('button', { class: 'danger', onclick: () => { if (confirm('清除所有報到名單與抽獎紀錄？') && confirm('再確認一次：此動作無法復原')) act('reset', { scope: 'all' }, '已全部清除'); stageHtml = null; } }, '清除全部（名單＋紀錄）')));
+}
+
+// ---------- 版面 ----------
+function render() {
+  if (!token || !A) return renderLogin();
+  if (busy) return; // 動畫中不重繪，避免打斷
+  if (qrFull) {
+    const url = location.origin + '/';
+    root.replaceChildren(el('div', { class: 'overlay', onclick: () => { qrFull = false; render(); } },
+      el('h2', null, '📱 掃碼報到，輸入姓名'),
+      el('img', { src: '/api/qr?text=' + encodeURIComponent(url), alt: 'QR' }),
+      el('div', { style: 'font-size:24px;word-break:break-all' }, url),
+      el('div', { style: 'font-size:28px;font-weight:700' }, `已報到 ${A.participants.length} 人`),
+      el('div', { style: 'opacity:.5' }, '（點任意處關閉）')));
+    return;
+  }
+  const tabs = [['draw', '🎰 抽獎'], ['prizes', '🎁 獎項'], ['people', '👥 名單'], ['set', '⚙ 設定']];
+  const body = tab === 'draw' ? renderDraw() : tab === 'prizes' ? renderPrizes() : tab === 'people' ? renderPeople() : renderSettings();
+  root.replaceChildren(
+    el('div', { class: 'top' }, el('h1', null, '🧧 尾牙摸彩 · 主持人'),
+      tabs.map(([k, l]) => el('button', { class: 'tab' + (tab === k ? ' on' : ''), onclick: () => { tab = k; if (k !== 'prizes') draftPrizes = null; render(); } }, l))),
+    el('main', null, body));
+}
+
+// 報到人數等變動：訂閱公開事件後重新抓管理狀態
+function listen() {
+  const es = new EventSource('/api/events');
+  let t = null;
+  es.onmessage = () => { if (!token || busy) return; clearTimeout(t); t = setTimeout(() => { if (tab === 'prizes' && draftPrizes) return; const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.type !== 'checkbox') return; refresh(); }, 300); };
+}
+
+(async function init() {
+  if (token) await refresh();
+  render();
+  listen();
+})();
+</script>
+</body>
+</html>
