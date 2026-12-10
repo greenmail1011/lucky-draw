@@ -58,7 +58,7 @@ function render() {
     el('div', { class: 'evn' }, evName),
     el('div', { class: 'pz' }, closed ? '報到已截止' : '掃碼報到'),
     closed ? null : qrBox,
-    el('div', { class: 'sub' }, closed ? '請洽工作人員' : '用手機相機掃描，輸入姓名與手機末三碼；忘了號碼，再掃一次輸入相同資料就能找回'),
+    el('div', { class: 'sub' }, closed ? '請洽工作人員' : '用手機相機掃描，輸入姓名與手機末三碼。無法掃描、沒有手機，請洽工作人員，由工作人員在後台直接輸入姓名建立資料'),
     closed ? null : el('div', { class: 'url' }, url));
 }
 (async () => {
