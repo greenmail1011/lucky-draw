@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>尾牙摸彩</title>
+<link rel="modulepreload" href="common.js"><link rel="modulepreload" href="firebase-config.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js">
+<link rel="preconnect" href="https://www.gstatic.com"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://identitytoolkit.googleapis.com">
 <link rel="stylesheet" href="theme.css">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#ff9ec0,#ff6fa5 45%,#e0357a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,111,165,.45))}
+h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,111,165,.45))}
 .sub{text-align:center;color:var(--soft);font-size:14px;margin-bottom:16px;letter-spacing:1px}
 input{width:100%;font-size:20px;padding:14px;margin:10px 0;text-align:center}
-button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff9ec0,#ff6fa5);color:#fff;box-shadow:0 0 18px rgba(255,111,165,.45);letter-spacing:2px}
+button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;box-shadow:0 0 18px rgba(255,111,165,.45);letter-spacing:2px}
 button:disabled{opacity:.5}
 .err{color:#d6336c;font-size:15px;min-height:20px;text-align:center;line-height:1.5}
 .hint{font-size:12px;color:var(--soft);text-align:center}
@@ -20,17 +23,17 @@ button:disabled{opacity:.5}
 .shot b{display:block;font-size:20px;color:var(--gold);margin-bottom:2px}
 @keyframes pulse2{50%{box-shadow:0 0 34px rgba(255,111,165,.6)}}
 .status{text-align:center;font-size:18px;padding:18px 12px}
-.status.win{background:linear-gradient(135deg,#ff9ec0,#ff6fa5);color:#fff;font-weight:700;font-size:22px;box-shadow:0 0 34px rgba(255,111,165,.7)}
+.status.win{background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;font-weight:700;font-size:22px;box-shadow:0 0 34px rgba(255,111,165,.7)}
 .drawing{background:rgba(255,111,165,.2);border:1px solid var(--gold);color:var(--gold);text-align:center;border-radius:14px;padding:14px;margin:12px 0;font-size:18px;font-weight:700;box-shadow:0 0 22px rgba(255,111,165,.35);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.55}}
 .prize h3{margin:0 0 4px;font-size:19px;display:flex;justify-content:space-between;gap:8px;color:var(--gold)}
 .prize .cnt{font-size:14px;font-weight:400;color:var(--soft);white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{padding:4px 12px;font-size:16px}
-.chip.mine{background:linear-gradient(135deg,#ff6fa5,#e0357a);border-color:var(--gold);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(255,111,165,.7)}
+.chip.mine{background:linear-gradient(135deg,#d6336c,#a31d52);border-color:var(--gold);color:#fff;font-weight:700;box-shadow:0 0 14px rgba(255,111,165,.7)}
 .none{color:var(--soft);font-size:14px;margin-top:6px}
 .small{text-align:center;font-size:13px;color:var(--soft);margin:14px 0}
-#net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#d6336c;color:#ffe3ee;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(255,111,165,.2)}
+#net{display:none;position:fixed;left:0;right:0;top:0;z-index:20;background:#a31d52;color:#fff;text-align:center;font-size:14px;padding:8px 10px;box-shadow:0 2px 14px rgba(255,111,165,.2)}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -148,7 +151,7 @@ function renderMain() {
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#ff6fa5;letter-spacing:3px;text-shadow:0 0 16px rgba(255,111,165,.7)' }, me.ticket)),
+    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;text-shadow:0 0 16px rgba(255,111,165,.7)' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
   kids.push(el('div', { class: 'card shot' }, el('b', null, '📸 請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。`));
   if (pend) {
@@ -158,7 +161,7 @@ function renderMain() {
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '🎉 恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
     : el('div', { class: 'card status' }, '🍀 祝你好運，繼續等待抽獎！'));
-  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#ff6fa5;text-shadow:0 0 12px rgba(255,111,165,.5)' }, '— 得獎名單（即時更新）—'));
+  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#c2255c;text-shadow:0 0 12px rgba(255,111,165,.5)' }, '— 得獎名單（即時更新）—'));
   if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
   for (const pz of prizes) {
     const ws = winners.filter(w => w.prizeId === pz.id);
@@ -181,7 +184,7 @@ function render() { if (gone) return; if (me) renderMain(); else if (!document.q
 function confetti() {
   const c = document.getElementById('fx'), x = c.getContext('2d');
   c.width = innerWidth; c.height = innerHeight;
-  const cols = ['#ff6fa5', '#ff8fb8', '#ffffff', '#ffb3cf', '#b28dff'];
+  const cols = ['#ff6fa5', '#ff8fb8', '#d6336c', '#ffb3cf', '#b28dff'];
   const ps = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 5, s: 5 + Math.random() * 7, col: cols[Math.random() * cols.length | 0], r: Math.random() * 6 }));
   let t = 0;
   (function f() {
