@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <style>
 .wrap{max-width:520px;margin:0 auto;padding:16px}
-h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,111,165,.45))}
+h1{font-size:30px;text-align:center;margin:10px 0 2px;letter-spacing:3px;background:linear-gradient(90deg,#e8508a,#c2255c 45%,#9c1c4f);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .sub{text-align:center;color:var(--soft);font-size:14px;margin-bottom:16px;letter-spacing:1px}
 input{width:100%;font-size:20px;padding:14px;margin:10px 0;text-align:center}
 button{width:100%;font-size:20px;font-weight:700;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#f0508e,#cc2a68);color:#fff;box-shadow:0 0 18px rgba(255,111,165,.45);letter-spacing:2px}
@@ -151,7 +151,7 @@ function renderMain() {
   const mine = winners.filter(w => w.ticket === me.ticket).map(w => pLabel(prizes.find(p => p.id === w.prizeId)));
   const kids = [];
   kids.push(el('div', { class: 'card me' },
-    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;text-shadow:0 0 16px rgba(255,111,165,.7)' }, me.ticket)),
+    el('div', null, '👤 ', el('b', null, me.name), ' 已報到 ✓', el('div', { style: 'font-size:13px' }, '你的摸彩號碼'), el('b', { style: 'font-size:38px;color:#c2255c;letter-spacing:3px;' }, me.ticket)),
     el('div', null, stats && stats.n != null ? `共 ${stats.n} 人` : '')));
   kids.push(el('div', { class: 'card shot' }, el('b', null, '📸 請現在截圖保存！'), `把這個畫面截圖存起來，領獎時出示號碼 ${me.ticket}。就算手機沒網路、沒電重開，也有憑證。`));
   if (pend) {
@@ -161,7 +161,7 @@ function renderMain() {
   kids.push(mine.length
     ? el('div', { class: 'card status win' }, '🎉 恭喜你抽中！', el('br'), mine.join('、'), el('div', { style: 'font-size:14px;font-weight:400;margin-top:8px' }, `請向工作人員出示號碼 ${me.ticket} 領獎`))
     : el('div', { class: 'card status' }, '🍀 祝你好運，繼續等待抽獎！'));
-  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#c2255c;text-shadow:0 0 12px rgba(255,111,165,.5)' }, '— 得獎名單（即時更新）—'));
+  kids.push(el('div', { style: 'text-align:center;margin:18px 0 4px;font-weight:700;color:#c2255c;' }, '— 得獎名單（即時更新）—'));
   if (!prizes.length) kids.push(el('div', { class: 'small' }, '主辦單位尚未設定獎項'));
   for (const pz of prizes) {
     const ws = winners.filter(w => w.prizeId === pz.id);
