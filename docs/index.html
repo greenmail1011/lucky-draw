@@ -235,8 +235,6 @@ function drawTicketPng(m, evTitle) {
   x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(84, 580); x.lineTo(W - 84, 580); x.stroke();
   x.fillStyle = SOFT; x.font = `26px ${SANS}`; spaced('憑券領獎　請妥善保存', W / 2, 636, 6);
   x.strokeStyle = RED; x.lineWidth = 3; x.setLineDash([14, 10]); x.beginPath(); x.moveTo(0, 712); x.lineTo(W, 712); x.stroke(); x.setLineDash([]);
-  x.fillStyle = PAPER; x.fillRect(W / 2 - 90, 696, 180, 32);
-  x.fillStyle = RED; x.font = `22px ${SANS}`; spaced('沿虛線撕下', W / 2, 720, 6);
   x.strokeStyle = RED; x.lineWidth = 3; x.strokeRect(36, 752, W - 72, 122);
   x.textAlign = 'left'; x.fillStyle = RED; x.font = `700 30px ${SANS}`; x.fillText('存根聯', 66, 802);
   x.fillStyle = INK; x.font = `28px ${SANS}`; x.fillText(m.name.slice(0, 12), 66, 846);
@@ -292,7 +290,7 @@ function ticketEl(m) {
       el('div', { class: 'tk-numbox' }, el('small', null, '號　碼'), el('b', null, m.ticket)),
       el('div', { class: 'tk-name' }, el('small', null, '姓名'), el('b', null, m.name)),
       el('div', { class: 'tk-note' }, '憑券領獎　請妥善保存')),
-    el('div', { class: 'tk-cut' }, el('span', null, '沿虛線撕下')),
+    el('div', { class: 'tk-cut' }),
     el('div', { class: 'tk-stub' }, el('div', { class: 'l' }, '存根聯', el('em', null, m.name)), el('b', null, m.ticket))));
 }
 
