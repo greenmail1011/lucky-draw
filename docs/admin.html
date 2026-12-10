@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾牙摸彩｜主持人</title>
+<style>
+:root{--red:#b3122b;--deep:#7a0a1d;--gold:#ffd666;--cream:#fff7e6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:#2b0a12;color:var(--cream);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:var(--deep);flex-wrap:wrap}
+header h1{margin:0;font-size:20px;color:var(--gold)}
+header .who{font-size:13px;opacity:.85}
+nav{display:flex;gap:6px;padding:8px 18px;background:#3d0e19;flex-wrap:wrap}
+nav button{background:transparent;color:var(--cream);border:1px solid #8a3a47;padding:8px 18px;border-radius:999px;font-size:16px;cursor:pointer}
+nav button.on{background:var(--gold);color:#4a1a00;font-weight:700;border-color:var(--gold)}
+main{max-width:1100px;margin:0 auto;padding:16px 18px 60px}
+.card{background:rgba(255,247,230,.97);color:#3b1d12;border-radius:14px;padding:16px;margin:14px 0}
+.card h2{margin:0 0 10px;font-size:18px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+input,select,textarea{font-size:16px;padding:9px 11px;border-radius:9px;border:1.5px solid #d9b06a;background:#fff;color:#3b1d12}
+textarea{width:100%;min-height:90px}
+button.b{font-size:16px;font-weight:700;padding:9px 16px;border:0;border-radius:9px;background:linear-gradient(#ffb300,#ff8f00);color:#4a1a00;cursor:pointer}
+button.b.big{font-size:22px;padding:14px 34px}
+button.b.gray{background:#e4d3bd;color:#4a2a14}
+button.b.red{background:#c62828;color:#fff}
+button.b:disabled{opacity:.45;cursor:default}
+.muted{color:#8a5a3a;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#fde8c4;border-radius:999px;padding:4px 6px 4px 12px;font-size:16px;display:inline-flex;gap:6px;align-items:center}
+.chip.void{text-decoration:line-through;opacity:.5}
+.chip button{border:0;background:#e0b36a;border-radius:999px;font-size:12px;padding:2px 8px;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid #ead7bb;padding:6px 8px;text-align:left}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;background:#ffe082}
+.tag.ex{background:#ccc}
+.pending{border:3px dashed #ff8f00}
+#stage{position:fixed;inset:0;background:rgba(20,0,6,.95);z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+#stage .t{font-size:30px;color:var(--gold);margin-bottom:18px}
+#stage .roll{font-size:64px;font-weight:800;min-height:90px}
+#stage .grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:1100px}
+#stage .w{background:linear-gradient(135deg,#ffe082,#ffb300);color:#4a1a00;font-size:34px;font-weight:800;border-radius:16px;padding:12px 26px;animation:pop .5s both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+#stage button{margin-top:26px}
+.center{text-align:center}
+#qr{background:#fff;display:inline-block;padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧧 尾牙摸彩｜主持人</h1>
+  <div class="who" id="who"></div>
+</header>
+<div id="root"></div>
+<div id="stage"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { db, auth, configured, ADMIN_EMAIL, normTicket, normName, normPhone3, el, label } from './common.js';
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const $root = document.getElementById('root'), $who = document.getElementById('who'), $stage = document.getElementById('stage');
+let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], valid = new Set(), stats = null;
+let tab = 'draw', started = false, animating = false, search = '';
+const ui = {};   // 輸入框暫存，重繪時還原
+
+if (!configured) $root.append(el('main', null, el('div', { class: 'card' }, '尚未設定 firebase-config.js')));
+else onAuthStateChanged(auth, user => {
+  if (user && !user.isAnonymous && user.email === ADMIN_EMAIL && user.emailVerified) { $who.textContent = user.email + ' '; $who.append(el('button', { class: 'b gray', onclick: () => signOut(auth) }, '登出')); start(); }
+  else renderLogin(user);
+});
+
+function renderLogin(user) {
+  $who.textContent = '';
+  const msg = user && !user.isAnonymous ? `此帳號（${user.email}）不是主持人帳號` : '';
+  $root.replaceChildren(el('main', null, el('div', { class: 'card center' },
+    el('h2', null, '主持人登入'),
+    el('div', { class: 'muted', style: 'margin-bottom:12px' }, `只有 ${ADMIN_EMAIL} 能使用。請用「另一個瀏覽器或無痕視窗」登入，避免影響這支手機自己的報到身分。`),
+    el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入'),
+    el('div', { style: 'color:#b3122b;margin-top:10px' }, msg))));
+}
+
+async function start() {
+  if (started) return; started = true;
+  const sref = doc(db, 'config', 'settings');
+  const s = await getDoc(sref);
+  if (!s.exists()) await setDoc(sref, { open: true, allowRepeat: false, requireValid: false, pending: null });
+  onSnapshot(sref, d => { settings = d.data() || {}; render(); }, console.error);
+  onSnapshot(collection(db, 'prizes'), q => { prizes = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.order - b.order); render(); }, console.error);
+  onSnapshot(collection(db, 'tickets'), q => { tickets = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); syncStats(); render(); }, console.error);
+  onSnapshot(collection(db, 'tickets_private'), q => { phones = {}; q.docs.forEach(d => phones[d.id] = d.data().phone3); render(); }, console.error);
+  onSnapshot(collection(db, 'draws'), q => { draws = q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.ts - b.ts); render(); }, console.error);
+  onSnapshot(collection(db, 'valid'), q => { valid = new Set(q.docs.map(d => d.id)); render(); }, console.error);
+  onSnapshot(doc(db, 'stats', 'total'), d => { stats = d.data() || null; }, console.error);
+}
+
+let lastN = -1;
+function syncStats() { if (tickets.length !== lastN && !(stats && stats.n === tickets.length)) { lastN = tickets.length; setDoc(doc(db, 'stats', 'total'), { n: tickets.length }).catch(console.error); } }
+
+// ---------- 小工具 ----------
+const prizeName = id => (prizes.find(p => p.id === id) || {}).name || '(已刪除獎項)';
+const wonCount = id => draws.filter(d => d.prizeId === id).flatMap(d => d.winners).filter(w => !w.voided).length;
+const usedTickets = () => new Set(draws.flatMap(d => d.winners.map(w => w.ticket)));
+function eligible() { const u = settings.allowRepeat ? new Set() : usedTickets(); return tickets.filter(t => !t.excluded && !u.has(t.id)); }
+function randInt(n) { const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+function pick(arr, n) { const a = arr.slice(); for (let i = 0; i < n; i++) { const j = i + randInt(a.length - i);[a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
+async function chunked(refs, fn) { for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach(r => fn(b, r)); await b.commit(); } }
+async function delCollection(name) { const q = await getDocs(collection(db, name)); await chunked(q.docs.map(d => d.ref), (b, r) => b.delete(r)); }
+const bind = (id, def = '') => { const i = el('input', { id, value: ui[id] ?? def, oninput: e => { ui[id] = e.target.value; } }); return i; };
+
+// ---------- 抽獎 ----------
+async function startDraw() {
+  const pid = ui.prize || (prizes[0] && prizes[0].id); const pz = prizes.find(p => p.id === pid);
+  if (!pz) return alert('請先到「獎項」新增獎項');
+  const left = pz.quota - wonCount(pz.id);
+  if (left <= 0) return alert('這個獎項名額已滿（若有人不在場，請先按該得獎者旁的「不在場」）');
+  const pool = eligible();
+  if (!pool.length) return alert('沒有符合資格的人可抽了');
+  let n = Math.max(1, parseInt(ui.count || '1', 10) || 1);
+  n = Math.min(n, left, pool.length);
+  const win = pick(pool, n).map(t => ({ ticket: t.id, name: t.name, voided: false }));
+  const ref = doc(collection(db, 'draws'));
+  const b = writeBatch(db);
+  b.set(ref, { prizeId: pz.id, ts: Date.now(), revealed: false, winners: win });
+  b.set(doc(db, 'config', 'settings'), { pending: { prizeId: pz.id, count: n } }, { merge: true });
+  await b.commit();
+  animate(pz, win, ref.id, pool);
+}
+
+function animate(pz, win, drawId, pool) {
+  animating = true; $stage.style.display = 'flex';
+  const roll = el('div', { class: 'roll' }, '…');
+  $stage.replaceChildren(el('div', { class: 't' }, `🎰 抽「${pz.name}」${win.length} 位`), roll);
+  const names = pool.map(t => t.name);
+  const timer = setInterval(() => { roll.textContent = names[randInt(names.length)]; }, 70);
+  setTimeout(async () => {
+    clearInterval(timer);
+    const grid = el('div', { class: 'grid' }, win.map((w, i) => el('div', { class: 'w', style: `animation-delay:${i * .25}s` }, label(w.name, w.ticket))));
+    $stage.replaceChildren(el('div', { class: 't' }, `🎉 「${pz.name}」得主 🎉`), grid);
+    try { await reveal(drawId); } catch (e) { console.error(e); }
+    $stage.append(el('button', { class: 'b big', onclick: closeStage }, '關閉'));
+  }, 4000);
+}
+function closeStage() { animating = false; $stage.style.display = 'none'; $stage.replaceChildren(); render(); }
+async function reveal(id) {
+  const b = writeBatch(db);
+  b.update(doc(db, 'draws', id), { revealed: true });
+  b.set(doc(db, 'config', 'settings'), { pending: null }, { merge: true });
+  await b.commit();
+}
+async function cancelDraw(id) {
+  const b = writeBatch(db);
+  b.delete(doc(db, 'draws', id));
+  b.set(doc(db, 'config', 'settings'), { pending: null }, { merge: true });
+  await b.commit();
+}
+async function voidWinner(d, i) {
+  const w = d.winners.map((x, k) => k === i ? { ...x, voided: !x.voided } : x);
+  await updateDoc(doc(db, 'draws', d.id), { winners: w });
+}
+
+function viewDraw() {
+  const pid = ui.prize || (prizes[0] && prizes[0].id);
+  const sel = el('select', { id: 'prize', onchange: e => { ui.prize = e.target.value; render(); } },
+    prizes.map(p => el('option', { value: p.id, selected: p.id === pid }, `${p.name}（已 ${wonCount(p.id)}/${p.quota}）`)));
+  const out = [];
+  out.push(el('div', { class: 'card' },
+    el('h2', null, '抽獎'),
+    el('div', { class: 'row' }, '獎項', sel, '一次抽', Object.assign(bind('count', '1'), { type: 'number', min: 1, style: 'width:80px' }), '位',
+      el('button', { class: 'b big', onclick: startDraw, disabled: !prizes.length }, '🎰 開抽')),
+    el('div', { class: 'muted' }, `報到 ${tickets.length} 人，目前可抽 ${eligible().length} 人${settings.allowRepeat ? '（允許重複中獎）' : '（得獎者不再參加後續抽獎）'}`)));
+  for (const d of draws.filter(d => !d.revealed)) out.push(el('div', { class: 'card pending' },
+    el('h2', null, `⏳ 尚未公布：${prizeName(d.prizeId)}`),
+    el('div', { class: 'chips' }, d.winners.map(w => el('span', { class: 'chip' }, label(w.name, w.ticket)))),
+    el('div', { class: 'row' }, el('button', { class: 'b', onclick: () => reveal(d.id) }, '公布'), el('button', { class: 'b gray', onclick: () => cancelDraw(d.id) }, '取消這次抽獎'))));
+  for (const pz of prizes) {
+    const ds = draws.filter(d => d.revealed && d.prizeId === pz.id);
+    out.push(el('div', { class: 'card' }, el('h2', null, `${pz.name}　${wonCount(pz.id)}/${pz.quota}`),
+      ds.length ? ds.map(d => el('div', { class: 'chips' },
+        d.winners.map((w, i) => el('span', { class: 'chip' + (w.voided ? ' void' : '') }, label(w.name, w.ticket),
+          el('button', { onclick: () => voidWinner(d, i) }, w.voided ? '恢復' : '不在場/放棄'))),
+        el('button', { class: 'b gray', style: 'padding:3px 10px;font-size:13px', onclick: () => { if (confirm('撤銷這一批抽獎結果？這些人會恢復抽獎資格。')) deleteDoc(doc(db, 'draws', d.id)); } }, '撤銷此批')))
+        : el('div', { class: 'muted' }, '尚未開獎')));
+  }
+  return out;
+}
+
+// ---------- 獎項 ----------
+function viewPrizes() {
+  const add = async () => {
+    const name = normName(ui.pname), quota = parseInt(ui.pquota || '1', 10);
+    if (!name || !(quota > 0)) return alert('請輸入獎項名稱與名額');
+    const order = prizes.reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
+    await setDoc(doc(collection(db, 'prizes')), { name, quota, order });
+    ui.pname = ''; ui.pquota = '';
+  };
+  return [el('div', { class: 'card' }, el('h2', null, '新增獎項'),
+    el('div', { class: 'row' }, Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：頭獎 iPad' }), Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:90px', placeholder: '名額' }), el('button', { class: 'b', onclick: add }, '新增')),
+    el('div', { class: 'muted' }, '抽獎順序依新增順序排列（通常由小獎抽到大獎）')),
+  el('div', { class: 'card' }, el('h2', null, '獎項清單'),
+    prizes.length ? el('table', null, prizes.map((p, i) => el('tr', null,
+      el('td', null, p.name), el('td', null, `名額 ${p.quota}　已抽 ${wonCount(p.id)}`),
+      el('td', null,
+        el('button', { class: 'b gray', onclick: async () => { const n = prompt('獎項名稱', p.name); if (n) updateDoc(doc(db, 'prizes', p.id), { name: normName(n) }); } }, '改名'), ' ',
+        el('button', { class: 'b gray', onclick: async () => { const q = parseInt(prompt('名額', p.quota), 10); if (q > 0) updateDoc(doc(db, 'prizes', p.id), { quota: q }); } }, '改名額'), ' ',
+        el('button', { class: 'b gray', disabled: i === 0, onclick: () => swap(i, i - 1) }, '↑'), ' ',
+        el('button', { class: 'b gray', disabled: i === prizes.length - 1, onclick: () => swap(i, i + 1) }, '↓'), ' ',
+        el('button', { class: 'b red', onclick: () => { if (confirm('刪除此獎項？')) deleteDoc(doc(db, 'prizes', p.id)); } }, '刪除'))))) : el('div', { class: 'muted' }, '尚無獎項'))];
+}
+async function swap(i, j) { const a = prizes[i], b = prizes[j], w = writeBatch(db); w.update(doc(db, 'prizes', a.id), { order: b.order }); w.update(doc(db, 'prizes', b.id), { order: a.order }); await w.commit(); }
+
+// ---------- 名單 ----------
+function exportCsv() {
+  const rows = [['券號', '姓名', '手機末三碼', '狀態', '得獎']];
+  for (const t of tickets) {
+    const ws = draws.filter(d => d.revealed).flatMap(d => d.winners.filter(w => w.ticket === t.id && !w.voided).map(() => prizeName(d.prizeId)));
+    rows.push([t.id, t.name, phones[t.id] || '', t.excluded ? '排除' : '', ws.join('、')]);
+  }
+  const csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: '尾牙摸彩名單.csv' }); a.click();
+}
+async function removeTicket(t) {
+  if (!confirm(`移除 ${label(t.name, t.id)}？（可重新報到）`)) return;
+  const b = writeBatch(db);
+  b.delete(doc(db, 'tickets', t.id)); b.delete(doc(db, 'tickets_private', t.id));
+  if (t.uid && t.uid !== 'manual') b.delete(doc(db, 'devices', t.uid));
+  await b.commit();
+}
+async function addManual() {
+  const name = normName(ui.mname), ticket = normTicket(ui.mticket), phone3 = normPhone3(ui.mphone) || '000';
+  if (!name || !ticket) return alert('請輸入姓名與券號');
+  if (tickets.some(t => t.id === ticket)) return alert('券號已存在');
+  const b = writeBatch(db);
+  b.set(doc(db, 'tickets', ticket), { name, ticket, uid: 'manual', ts: Date.now(), excluded: false });
+  b.set(doc(db, 'tickets_private', ticket), { phone3: phone3.slice(-3), uid: 'manual' });
+  await b.commit(); ui.mname = ''; ui.mticket = ''; ui.mphone = ''; render();
+}
+function viewPeople() {
+  const q = search.trim().toUpperCase();
+  const list = tickets.filter(t => !q || t.id.includes(q) || t.name.toUpperCase().includes(q));
+  const won = new Map(); draws.filter(d => d.revealed).forEach(d => d.winners.forEach(w => { if (!w.voided) won.set(w.ticket, (won.get(w.ticket) || []).concat(prizeName(d.prizeId))); }));
+  return [el('div', { class: 'card' }, el('h2', null, `報到名單（${tickets.length} 人）`),
+    el('div', { class: 'row' }, el('input', { id: 'search', placeholder: '搜尋姓名或券號', value: search, oninput: e => { search = e.target.value; render(); } }), el('button', { class: 'b gray', onclick: exportCsv }, '匯出 CSV')),
+    el('table', null, el('tr', null, ['券號', '姓名', '末三碼', '狀態', ''].map(h => el('th', null, h))),
+      list.map(t => el('tr', null, el('td', null, t.id), el('td', null, t.name), el('td', null, phones[t.id] || ''),
+        el('td', null, won.has(t.id) ? el('span', { class: 'tag' }, '🎁 ' + won.get(t.id).join('、')) : '', t.excluded ? el('span', { class: 'tag ex' }, '已排除') : ''),
+        el('td', null,
+          el('button', { class: 'b gray', onclick: () => updateDoc(doc(db, 'tickets', t.id), { excluded: !t.excluded }) }, t.excluded ? '恢復資格' : '排除'), ' ',
+          el('button', { class: 'b red', onclick: () => removeTicket(t) }, '移除')))))),
+  el('div', { class: 'card' }, el('h2', null, '現場補登'),
+    el('div', { class: 'row' }, Object.assign(bind('mname'), { placeholder: '姓名' }), Object.assign(bind('mticket'), { placeholder: '券號' }), Object.assign(bind('mphone'), { placeholder: '末三碼(可空)', style: 'width:110px' }), el('button', { class: 'b', onclick: addManual }, '新增')))];
+}
+
+// ---------- 設定 ----------
+function expandTokens(text) {
+  const out = new Set();
+  for (const raw of String(text).normalize('NFKC').toUpperCase().split(/[\s,，、;；]+/).filter(Boolean)) {
+    const m = raw.match(/^([A-Z]*)(\d+)[-~～](?:([A-Z]*))?(\d+)$/);
+    if (m && (m[3] === undefined || m[3] === '' || m[3] === m[1])) {
+      const a = parseInt(m[2], 10), z = parseInt(m[4], 10), w = m[2].length;
+      if (z >= a && z - a <= 5000) { for (let n = a; n <= z; n++) out.add(m[1] + String(n).padStart(w, '0')); continue; }
+    }
+    const t = normTicket(raw); if (t) out.add(t);
+  }
+  return [...out];
+}
+function viewSettings() {
+  const url = new URL('./', location.href).href;
+  const qrBox = el('div', { id: 'qr' });
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); qrBox.innerHTML = q.createSvgTag({ cellSize: 6, margin: 0 }); } catch (e) { qrBox.textContent = '(QR 載入失敗)'; }
+  const set = (k, v) => setDoc(doc(db, 'config', 'settings'), { [k]: v }, { merge: true });
+  const toggle = (k, text, hint) => el('div', { class: 'row' }, el('label', null, el('input', { type: 'checkbox', checked: !!settings[k], onchange: e => set(k, e.target.checked) }), ' ' + text), el('span', { class: 'muted' }, hint));
+  return [el('div', { class: 'card center' }, el('h2', null, '報到 QR Code'), qrBox, el('div', { style: 'margin-top:8px;word-break:break-all' }, url)),
+  el('div', { class: 'card' }, el('h2', null, '規則'),
+    toggle('open', '開放報到', '關閉後新的人不能報到'),
+    toggle('allowRepeat', '允許重複中獎', '預設關閉：得獎者不再參加後續抽獎'),
+    toggle('requireValid', '只接受名單內的券號', `目前匯入 ${valid.size} 張；可防止亂填券號`)),
+  el('div', { class: 'card' }, el('h2', null, '有效券號名單（選用）'),
+    el('div', { class: 'muted' }, '貼上券號，用空白/逗號/換行分隔；可用範圍如 A001-A200。'),
+    Object.assign(el('textarea', { id: 'vtext', value: ui.vtext || '', oninput: e => { ui.vtext = e.target.value; } })),
+    el('div', { class: 'row' },
+      el('button', { class: 'b', onclick: async () => { const t = expandTokens(ui.vtext || ''); if (!t.length) return alert('沒有可匯入的券號'); await chunked(t, (b, id) => b.set(doc(db, 'valid', id), { ok: true })); ui.vtext = ''; alert(`已匯入 ${t.length} 張`); } }, '匯入'),
+      el('button', { class: 'b gray', onclick: async () => { if (confirm('清空有效券號名單？')) { await delCollection('valid'); await set('requireValid', false); } } }, '清空名單'))),
+  el('div', { class: 'card' }, el('h2', null, '重置'),
+    el('div', { class: 'row' },
+      el('button', { class: 'b gray', onclick: async () => { if (confirm('清除所有抽獎結果？（報到名單保留）')) { await delCollection('draws'); await set('pending', null); } } }, '只清除抽獎結果'),
+      el('button', { class: 'b red', onclick: async () => { if (prompt('這會刪除所有報到資料與抽獎結果。請輸入「清除」確認') === '清除') { await delCollection('draws'); await delCollection('tickets'); await delCollection('tickets_private'); await delCollection('devices'); await set('pending', null); await setDoc(doc(db, 'stats', 'total'), { n: 0 }); alert('已清除。獎項與有效券號名單保留。'); } } }, '清除全部報到與抽獎（彩排後用）')))];
+}
+
+// ---------- 主畫面 ----------
+function render() {
+  if (!started || animating) return;
+  const act = document.activeElement, aid = act && act.id, pos = act && act.selectionStart;
+  const tabs = [['draw', '抽獎'], ['prizes', '獎項'], ['people', '名單'], ['settings', '設定']];
+  const body = tab === 'draw' ? viewDraw() : tab === 'prizes' ? viewPrizes() : tab === 'people' ? viewPeople() : viewSettings();
+  $root.replaceChildren(
+    el('nav', null, tabs.map(([k, v]) => el('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; render(); } }, v))),
+    el('main', null, body));
+  if (aid) { const n = document.getElementById(aid); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } }
+}
+</script>
+</body>
+</html>
