@@ -50,6 +50,8 @@ const $root = document.getElementById('root'), $who = document.getElementById('w
 let events = [], badEvent = false, userEmail = '';
 let settings = {}, prizes = [], tickets = [], phones = {}, draws = [], stats = null, admins = [], isOwner = false;
 let tab = 'draw', started = false, animating = false, search = '';
+const busy = new Set(); // 防連點：同一個動作進行中，再按一次不重複執行（連點抽獎會超抽、連點新增會重複建立）
+async function once(key, fn) { if (busy.has(key)) return; busy.add(key); try { return await fn(); } finally { busy.delete(key); } }
 const ui = {};   // 輸入框暫存，重繪時還原
 
 if (!configured) $root.append(el('main', null, el('div', { class: 'card' }, '尚未設定 firebase-config.js')));
@@ -160,7 +162,8 @@ addEventListener('resize', placeTour); addEventListener('scroll', placeTour, tru
 // ---------- 場次 ----------
 const evName = () => (events.find(e => e.id === eid) || {}).name || '';
 const phoneUrl = id => new URL('./?e=' + id, location.href).href;
-async function createEvent() {
+function createEvent(...a) { return once('event', () => createEventImpl(...a)); }
+async function createEventImpl() {
   const name = normName(ui.ename);
   if (!name) return alert('請輸入這場尾牙的名稱，例如：2026 公司尾牙');
   const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -196,7 +199,8 @@ async function delCollection(name) { const q = await getDocs(evc(name)); await c
 const bind = (id, def = '') => { const i = el('input', { id, value: ui[id] ?? def, oninput: e => { ui[id] = e.target.value; } }); return i; };
 
 // ---------- 抽獎 ----------
-async function addPrize() {
+function addPrize(...a) { return once('prize', () => addPrizeImpl(...a)); }
+async function addPrizeImpl() {
   const name = normName(ui.pname), no = normName(ui.pno || ''), quota = parseInt(ui.pquota || '1', 10);
   if (!name || !(quota > 0)) return alert('請輸入獎項名稱與名額');
   const order = prizes.reduce((m, p) => Math.max(m, p.order || 0), 0) + 1;
@@ -208,7 +212,9 @@ const prizeForm = () => el('div', { class: 'row' },
   Object.assign(bind('pname'), { placeholder: '獎項名稱，例如：iPad', style: 'min-width:170px' }),
   Object.assign(bind('pquota', '1'), { type: 'number', min: 1, style: 'width:80px' }), '名',
   el('button', { class: 'b', onclick: addPrize }, '新增'));
-async function startDraw() {
+function startDraw(...a) { return once('draw', () => startDrawImpl(...a)); }
+async function startDrawImpl() {
+  if (animating) return;
   const pid = ui.prize || (prizes[0] && prizes[0].id); const pz = prizes.find(p => p.id === pid);
   if (!pz) return alert('請先到「獎項」新增獎項');
   const left = pz.quota - wonCount(pz.id);
@@ -369,7 +375,8 @@ async function issueTickets(items) {
   } catch (e) { console.warn('lookup', e); }
   return made;
 }
-async function addPeople() {
+function addPeople(...a) { return once('people', () => addPeopleImpl(...a)); }
+async function addPeopleImpl() {
   const items = String(ui.mnames || '').split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => {
     const t = l.split(/[\s,，]+/); let phone3 = '';
     if (t.length > 1 && /^\d{3}$/.test(t[t.length - 1])) phone3 = t.pop();
