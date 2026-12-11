@@ -18,7 +18,12 @@ body{overflow:hidden}
 #stage .pz{font-size:clamp(44px,8vw,96px);font-weight:900;color:var(--gold);line-height:1.15;letter-spacing:4px;text-shadow:0 4px 24px rgba(240,162,10,.45)}
 #stage .sub{font-size:clamp(18px,2.4vw,28px);color:var(--soft);margin-top:14px}
 #stage .t{font-size:clamp(24px,3.4vw,40px);color:var(--gold);margin-bottom:22px;letter-spacing:3px}
-#stage .roll{font-size:clamp(56px,10vw,128px);font-weight:900;min-height:1.3em;color:var(--ink)}
+#stage .roll{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:1400px;width:100%}
+#stage .slot{font-weight:900;color:var(--ink);background:rgba(255,255,255,.9);border:2px solid var(--line);border-radius:18px;padding:.25em .6em;min-width:5.2em;min-height:1.5em;line-height:1.5;white-space:nowrap;transition:background .2s,box-shadow .2s}
+#stage .slot.one{background:none;border:none;min-width:0}
+#stage .slot.hit{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;border-color:#f0a20a;box-shadow:0 0 28px rgba(240,162,10,.7);animation:hit .35s}
+@keyframes hit{from{transform:scale(1.18)}to{transform:scale(1)}}
+#stage .slot.one.hit{background:none;box-shadow:none}
 #stage .grid{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:1200px}
 #stage .w{background:linear-gradient(135deg,#ffd24d,#f0a20a);color:#3b2412;font-size:clamp(28px,4vw,52px);font-weight:900;border-radius:20px;padding:14px 30px;box-shadow:0 0 34px rgba(240,162,10,.7);animation:pop .5s both}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
@@ -179,26 +184,36 @@ async function startQuickDraw() {
 
 function animate(pz, win, drawId, pool) {
   animating = true; showGrid = null; $bar.style.display = 'none';
-  const roll = el('div', { class: 'roll' }, '…');
-  $stage.replaceChildren(el('div', { class: 't' }, pz.quick ? `抽 ${win.length} 位` : `抽「${pLabel(pz)}」${win.length} 位`), roll);
+  // 抽幾位就有幾格同時在轉，由左到右依序停在各自的得主
+  const n = win.length;
+  const size = n === 1 ? 'clamp(56px,10vw,128px)' : n <= 3 ? 'clamp(36px,6vw,80px)' : n <= 6 ? 'clamp(28px,4.2vw,56px)' : n <= 12 ? 'clamp(22px,3vw,40px)' : n <= 24 ? 'clamp(18px,2.2vw,30px)' : 'clamp(14px,1.6vw,22px)';
+  const slots = win.map(() => el('div', { class: 'slot' + (n === 1 ? ' one' : ''), style: `font-size:${size}` }, '…'));
+  const roll = el('div', { class: 'roll multi' }, slots);
+  $stage.replaceChildren(el('div', { class: 't' }, pz.quick ? `抽 ${n} 位` : `抽「${pLabel(pz)}」${n} 位`), roll);
   const names = pool.map(t => t.name);
+  const base = n === 1 ? 5500 : 3500, gap = n === 1 ? 0 : Math.min(600, 4000 / (n - 1));
+  let left = n, tickN = 0;
   const finish = async () => {
-    roll.textContent = win[0].name;
-    await new Promise(r => setTimeout(r, 700));
+    await new Promise(r => setTimeout(r, 900));
     try { await reveal(drawId); } catch (e) { console.error(e); }
     showGrid = { pz, win }; animating = false; renderGrid();
   };
-  // 轉盤感：名字由快到慢跳動（約 40ms → 500ms），每跳一次配一聲「答」，最後停在得主
-  let i = 0, elapsed = 0; const total = 5500;
-  (function step() {
-    roll.textContent = names[randInt(names.length)];
-    if (window.__sfx) window.__sfx.tick(i);
-    i++;
-    if (elapsed >= total) return finish();
-    const delay = 40 + Math.pow(elapsed / total, 3) * 460;
-    elapsed += delay;
-    setTimeout(step, delay);
-  })();
+  // 每格名字由快到慢跳動（約 40ms → 500ms），最後停在得主；只讓第一個還在轉的格子發「答」聲
+  slots.forEach((box, k) => {
+    const total = base + k * gap; let elapsed = 0;
+    (function step() {
+      if (elapsed >= total) {
+        box.textContent = win[k].name; box.classList.add('hit');
+        if (--left === 0) finish();
+        return;
+      }
+      box.textContent = names[randInt(names.length)];
+      if (window.__sfx && !slots.slice(0, k).some(b => !b.classList.contains('hit'))) window.__sfx.tick(tickN++);
+      const delay = 40 + Math.pow(elapsed / total, 3) * 460;
+      elapsed += delay;
+      setTimeout(step, delay);
+    })();
+  });
 }
 function renderGrid() {
   const { pz, win } = showGrid;

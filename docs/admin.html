@@ -86,7 +86,7 @@ function renderLogin(user) {
       el('div', null, '③ 登入後會自動出現操作教學，跟著做就好')),
     el('button', { class: 'b big', onclick: async () => { try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { alert('登入失敗：' + e.code); } } }, '使用 Google 登入'),
     bad ? el('div', { style: 'color:#b8651b;margin-top:14px;font-size:17px;line-height:1.6' },
-      `這個信箱（${user.email}）還不是管理者。`, el('br'), '請把這個信箱告訴現有的管理者，請他到「設定 → 管理者」把你加進去，加好後再重新整理本頁。',
+      `這個信箱（${user.email}）還不是管理者。`, el('br'), '請把這個信箱告訴現有的管理者，請他到「報到 → 管理者」把你加進去，加好後再重新整理本頁。',
       el('div', null, el('button', { class: 'b gray', style: 'margin-top:8px', onclick: () => signOut(auth) }, '換一個帳號登入'))) : null,
     el('div', { class: 'muted', style: 'margin-top:14px' }, '小提醒：若在自己手機上也要報到，請用另一個瀏覽器或無痕視窗開後台。'))));
 }
@@ -109,7 +109,7 @@ async function start() {
 
 // ---------- 操作教學（聚光燈：背景變暗，亮框指出要按哪裡） ----------
 const findCard = txt => [...document.querySelectorAll('#root .card')].find(c => { const h = c.querySelector('h2'); return h && h.textContent.includes(txt); });
-const TABKEY = { '獎項': 'prizes', '設定': 'settings', '名單': 'people', '抽獎': 'draw' };
+const TABKEY = { '獎項': 'prizes', '報到': 'settings', '名單': 'people', '抽獎': 'draw' };
 const TOURS = {
   list: [
     { find: () => findCard('新增一場尾牙'), title: '① 先幫尾牙取名字', text: '在亮框裡輸入名稱（例如：2026 公司尾牙），再按金色的「新增」。' },
@@ -117,10 +117,10 @@ const TOURS = {
   ],
   event: [
     { tab: '獎項', find: () => findCard('新增獎項'), title: '① 先加獎項', text: '在亮框填「獎項名稱」和「名額」，按「新增」。' },
-    { tab: '設定', find: () => findCard('報到 QR'), title: '② 開啟報到 QR 畫面', text: '按亮框裡的「開啟報到 QR 畫面」，會開一個只有 QR Code 的全螢幕頁面，投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
+    { tab: '報到', find: () => findCard('報到 QR'), title: '② 開啟報到 QR 畫面', text: '按亮框裡的「開啟報到 QR 畫面」，會開一個只有 QR Code 的全螢幕頁面，投影到大螢幕，大家用手機掃就能報到，系統自動發號碼。' },
     { tab: '名單', find: () => findCard('新增人員'), title: '③ 沒手機的人在這裡補登', text: '亮框裡一行寫一個名字，按「新增」就好。' },
     { tab: '抽獎', find: () => findCard('抽獎'), title: '④ 開啟抽獎畫面', text: '按亮框裡的「開啟抽獎畫面」，會開一個乾淨的全螢幕頁面，在那裡選獎項、按「抽獎」。' },
-    { tab: '設定', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
+    { tab: '報到', find: () => findCard('管理者'), title: '⑤ 想找人幫忙管理', text: '在亮框輸入同事的 Gmail，按「新增管理者」。' }
   ]
 };
 let tour = null;
@@ -361,7 +361,7 @@ function viewPeople() {
     el('div', { class: 'row' }, el('button', { class: 'b', onclick: addPeople }, '新增'))), nextStep('下一步：去抽獎', 'draw')];
 }
 
-// ---------- 設定 ----------
+// ---------- 報到（QR、規則、管理者、場次設定） ----------
 function viewSettings() {
   const url = phoneUrl(eid);
   const qrBox = el('div', { id: 'qr' });
@@ -405,7 +405,7 @@ function renderCore() {
   if (!started || animating) return;
   const act = document.activeElement, aid = act && act.id, pos = act && act.selectionStart;
   if (!eid || badEvent) { $root.replaceChildren(el('main', null, viewEvents())); return; }
-  const tabs = [['prizes', '① 獎項'], ['people', '② 名單'], ['draw', '③ 抽獎'], ['settings', '設定']]; // 依使用順序：先設獎項、再看名單、最後抽獎
+  const tabs = [['prizes', '① 獎項'], ['people', '② 名單'], ['draw', '③ 抽獎'], ['settings', '報到']]; // 依使用順序：先設獎項、再看名單、最後抽獎
   const body = tab === 'draw' ? viewDraw() : tab === 'prizes' ? viewPrizes() : tab === 'people' ? viewPeople() : viewSettings();
   $root.replaceChildren(
     el('nav', null, el('a', { href: 'admin.html', style: 'align-self:center;color:var(--gold);font-weight:700;text-decoration:none;margin-right:6px' }, '' + (evName() || '…') + ' ▾'),
